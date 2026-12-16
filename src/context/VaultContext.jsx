@@ -14,7 +14,8 @@ import * as Sync from '../services/SyncService'
 const VaultCtx = createContext(null)
 export const useVault = () => useContext(VaultCtx)
 
-const DEFAULT_SETTINGS = { syncUrl: '', syncToken: '', autoLockMinutes: 5, lastBackupAt: null }
+// lists = user-defined groups [{ id, name, color }] — stored (encrypted) with the settings, so they are part of every backup.
+const DEFAULT_SETTINGS = { syncUrl: '', syncToken: '', autoLockMinutes: 5, lastBackupAt: null, lists: [] }
 const SETTINGS_AAD = 'settings'
 const dataAad = (id) => 'entry:' + id
 const secretAad = (id) => 'entry:' + id + ':secret'
@@ -63,7 +64,7 @@ export function VaultProvider({ children }) {
   const encryptRecord = async (key, e, prev) => {
     const now = Date.now()
     const isPw = e.type === 'password'
-    const data = { title: e.title.trim(), type: e.type, username: isPw ? (e.username || '').trim() : '', favorite: !!e.favorite, content: isPw ? '' : e.content || '' }
+    const data = { title: e.title.trim(), type: e.type, username: isPw ? (e.username || '').trim() : '', favorite: !!e.favorite, content: isPw ? '' : e.content || '', listId: e.listId || null }
     return {
       id: e.id,
       createdAt: prev?.createdAt || now,
@@ -114,7 +115,7 @@ export function VaultProvider({ children }) {
     const rec = await encryptRecord(key, { ...draft, id }, prev)
     await DB.putEntryRecord(rec)
     const isPw = draft.type === 'password'
-    const view = { id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, title: draft.title.trim(), type: draft.type, username: isPw ? (draft.username || '').trim() : '', favorite: !!draft.favorite, content: isPw ? '' : draft.content || '', hasSecret: isPw }
+    const view = { id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, title: draft.title.trim(), type: draft.type, username: isPw ? (draft.username || '').trim() : '', favorite: !!draft.favorite, content: isPw ? '' : draft.content || '', listId: draft.listId || null, hasSecret: isPw }
     setEntries((list) => [view, ...list.filter((x) => x.id !== id)])
     return view
   }
@@ -131,11 +132,20 @@ export function VaultProvider({ children }) {
     return rec?.secret ? Crypto.decrypt(key, rec.secret, secretAad(id)) : ''
   }
 
+  /** Re-encrypts only the metadata blob of one entry (the password value is untouched). */
+  const patchData = async (id, patch) => {
+    const key = requireKey()
+    const rec = await DB.getEntryRecord(id)
+    if (!rec) return
+    const data = { ...(await Crypto.decrypt(key, rec.data, dataAad(id))), ...patch }
+    const next = { ...rec, updatedAt: Date.now(), data: await Crypto.encrypt(key, data, dataAad(id)) }
+    await DB.putEntryRecord(next)
+    setEntries((l) => l.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: next.updatedAt } : x)))
+  }
+
   const toggleFavorite = async (id) => {
     const e = entries.find((x) => x.id === id)
-    if (!e) return
-    const content = e.type === 'password' ? await revealSecret(id) : e.content
-    await saveEntry({ ...e, content, favorite: !e.favorite })
+    if (e) await patchData(id, { favorite: !e.favorite })
   }
 
   // ---------- settings ----------
@@ -145,6 +155,21 @@ export function VaultProvider({ children }) {
     await DB.putSettingsRecord(await Crypto.encrypt(key, next, SETTINGS_AAD))
     setSettings(next)
     return next
+  }
+
+  // ---------- lists ----------
+  const saveList = async ({ id, name, color }) => {
+    const nm = (name || '').trim().slice(0, 30)
+    if (!nm) throw new Error('Please enter a list name')
+    const lists = settings.lists || []
+    const item = { id: id || crypto.randomUUID(), name: nm, color }
+    await saveSettings({ lists: id ? lists.map((l) => (l.id === id ? item : l)) : [...lists, item] })
+    return item.id
+  }
+  /** Deleting a list never deletes entries — they simply become "no list". */
+  const removeList = async (id) => {
+    for (const e of entries.filter((x) => x.listId === id)) await patchData(e.id, { listId: null })
+    await saveSettings({ lists: (settings.lists || []).filter((l) => l.id !== id) })
   }
 
   // ---------- master password ----------
@@ -239,6 +264,6 @@ export function VaultProvider({ children }) {
     }
   }, [status, settings.autoLockMinutes, lock])
 
-  const value = { status, entries, settings, setup, unlock, lock, saveEntry, removeEntry, revealSecret, toggleFavorite, saveSettings, changePassword, backup, restore, wipe }
+  const value = { status, entries, settings, setup, unlock, lock, saveEntry, removeEntry, revealSecret, toggleFavorite, saveList, removeList, saveSettings, changePassword, backup, restore, wipe }
   return <VaultCtx.Provider value={value}>{children}</VaultCtx.Provider>
 }

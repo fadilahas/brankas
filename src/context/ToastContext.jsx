@@ -25,7 +25,7 @@ export function ToastProvider({ children }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[70] flex justify-center px-4 md:bottom-8">
         {toast && (
-          <div key={toast.k} role="status" className={`pointer-events-auto flex max-w-md animate-rise items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-fluent3 ${STYLES[toast.type]}`}>
+          <div key={toast.k} role="status" className={`pointer-events-auto flex max-w-md animate-rise items-center gap-3 rounded-lg px-4 py-3 text-sm font-bold text-white shadow-fluent3 ${STYLES[toast.type]}`}>
             <Icon name={ICONS[toast.type]} className="h-5 w-5 shrink-0" />
             <span>{toast.message}</span>
           </div>
