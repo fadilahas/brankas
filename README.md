@@ -20,17 +20,21 @@ brankas/
 │   │   ├── DatabaseService.js   # CRUD IndexedDB (hanya ciphertext)
 │   │   └── SyncService.js       # backup/restore ke Apps Script
 │   ├── context/
-│   │   ├── VaultContext.jsx     # kunci di RAM, auto-lock, semua operasi vault
+│   │   ├── VaultContext.jsx     # kunci di RAM, auto-lock, semua operasi vault + Lists
+│   │   ├── PrefsContext.jsx     # preferensi tampilan (nama, tema, ukuran teks, transparansi, suara)
+│   │   ├── UIContext.jsx        # membuka Settings dari logo
 │   │   └── ToastContext.jsx     # snackbar
 │   ├── hooks/useClipboard.js    # salin + auto-clear clipboard 30 detik
 │   ├── components/
 │   │   ├── LockScreen.jsx       # buat vault / unlock / restore perangkat baru
-│   │   ├── HomePage.jsx         # header gradien "My Day" + tombol Sync
+│   │   ├── HomePage.jsx         # sapaan + tanggal, tile gradien, Quick access
 │   │   ├── EntryItem.jsx        # baris entri: blur •••, intip 👁, salin 📋, ⭐
 │   │   ├── EntryPanel.jsx       # form tambah/edit (side panel / bottom sheet)
 │   │   ├── ListPage.jsx         # halaman Notes / Passwords
 │   │   ├── SearchPage.jsx       # pencarian
-│   │   ├── SettingsPage.jsx     # Sync config, restore, ganti master password, auto-lock
+│   │   ├── SettingsPanel.jsx    # popover (desktop) / bottom sheet (phone), dibuka dari logo Brankas
+│   │   ├── Splash.jsx           # splash 2 detik saat aplikasi dibuka
+│   │   ├── ListsPage.jsx, ListModal.jsx  # daftar (list) buatan pengguna
 │   │   ├── Navigation.jsx       # Sidebar (desktop) + Bottom bar (mobile)
 │   │   ├── Layout.jsx, ui.jsx, Icons.jsx
 │   ├── theme.js                 # warna per bagian + sapaan dinamis
@@ -134,3 +138,22 @@ npx vercel --prod
 - Mode gelap mengikuti pengaturan sistem (iOS/Android/Windows/macOS).
 - Batas sel Google Sheets adalah 50.000 karakter. Backup besar otomatis dipecah ke kolom C, D, dst., lalu digabung kembali saat restore.
 - `npm audit` bisa menampilkan peringatan *moderate* pada `workbox-build`. Itu tool build-time saja dan tidak ikut terbawa ke aplikasi.
+
+
+---
+
+## Revisi 2.0 — ringkasan perubahan
+
+- **Settings** dibuka dengan mengklik logo + "Brankas" (sidebar di desktop/tablet, header di phone). Isinya ringkas: Brankas Owner, Theme (Lt/Dk/Au), Text size (S/M/L/XL), Transparency, Unlock Sound, lalu Security, Google Sheets backup, Install app, Danger zone.
+- **Tanpa wallpaper**: kanvas putih/hitam mengikuti Theme. *Transparency* mengatur kekuatan warna (tint) blok entri; default 90% (= tint 10%).
+- **Lists**: grup buatan sendiri (nama + warna). List disimpan di dalam data terenkripsi, sehingga ikut ter-backup. Entri berwarna sesuai list-nya.
+- **Favourites** punya halaman sendiri; gradien: Favourites merah→kuning, Notes kuning→hijau, Passwords hijau→biru.
+- **AIO Search** selalu mencari semua data (judul, username, isi catatan, nama list; tidak pernah nilai password).
+- **Unlock Sound**: bunyi "klink" singkat setelah berhasil membuka brankas (bisa dimatikan).
+- **Splash** 2 detik, lalu layar kunci "Welcome back, <nama>" tanpa scroll.
+- **Font**: UI sans-serif tebal; isi entri/password/daftar memakai SF Mono (perangkat non-Apple memakai monospace sistem; SF Mono tidak boleh dibundel karena lisensi Apple).
+- Tidak ada cuaca/lokasi/API pihak ketiga. CSP tidak berubah. `Code.gs` tidak berubah (tidak perlu deploy ulang).
+
+**Catatan privasi:** nama tampilan, tema, ukuran teks, transparansi, dan saklar suara disimpan *tidak terenkripsi* di localStorage (`brankas:prefs`) supaya layar kunci bisa menyapa nama Anda. Isi vault tetap hanya berupa ciphertext.
+
+© Aplikasi Brankas by Fadhillah Andi Sudibyo™ 2026
