@@ -1,33 +1,37 @@
-// Notes / Passwords list pages — each with its own colour family.
+// Favourites / Notes / Passwords pages and a single user list (page = 'list:<id>').
 import { useMemo } from 'react'
 import { useVault } from '../context/VaultContext'
-import { SECTIONS } from '../theme'
+import { usePrefs } from '../context/PrefsContext'
+import { SECTIONS, listColor, sectionColor } from '../theme'
 import { AddBar, Body, EmptyState, EntrySection, HeaderAction, PageHeader } from './Layout'
 
-export default function ListPage({ kind, onOpen, onNew, query, setQuery }) {
-  const { entries, lock } = useVault()
-  const s = SECTIONS[kind]
-  const type = kind === 'passwords' ? 'password' : 'note'
-  const list = useMemo(() => entries.filter((e) => e.type === type).sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title)), [entries, type])
-  const favs = list.filter((e) => e.favorite)
-  const rest = list.filter((e) => !e.favorite)
+export default function ListPage({ kind, onOpen, onNew, onEditList, query, setQuery }) {
+  const { entries, settings } = useVault()
+  const { dark } = usePrefs()
+  const userList = kind.startsWith('list:') ? (settings.lists || []).find((l) => l.id === kind.slice(5)) : null
+  const sec = userList ? SECTIONS.lists : SECTIONS[kind]
+  const title = userList ? userList.name : sec.label
+  const accent = userList ? listColor(userList.color, dark) : sectionColor(kind, dark)
+
+  const list = useMemo(() => {
+    const f = kind === 'favourites' ? (e) => e.favorite : kind === 'notes' ? (e) => e.type === 'note' : kind === 'passwords' ? (e) => e.type === 'password' : (e) => e.listId === userList?.id
+    return entries.filter(f).sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title))
+  }, [entries, kind, userList])
+
+  const init = kind === 'passwords' ? { type: 'password' } : kind === 'favourites' ? { type: 'note', favorite: true } : userList ? { type: 'note', listId: userList.id } : { type: 'note' }
+  const noun = kind === 'passwords' ? 'password' : kind === 'notes' ? 'note' : 'entry'
 
   return (
     <>
-      <PageHeader grad={s.grad} decor={s.icon} title={s.label} subtitle={`${list.length} ${list.length === 1 ? type : type + 's'} · encrypted`} query={query} setQuery={setQuery}
-        actions={<HeaderAction icon="lock" label="Lock now" onClick={lock} />} />
+      <PageHeader title={title} subtitle={`${list.length} ${list.length === 1 ? noun : noun === 'entry' ? 'entries' : noun + 's'} · encrypted`} query={query} setQuery={setQuery}
+        actions={userList && <HeaderAction icon="edit" label="Edit list" onClick={() => onEditList(userList)} />} />
       <Body>
-        {list.length ? (
-          <>
-            {favs.length > 0 && <EntrySection title="Favourites" icon="star" color="text-[#C19C00] dark:text-[#FFD335]" entries={favs} onOpen={onOpen} />}
-            <EntrySection title={favs.length ? `All ${s.label.toLowerCase()}` : null} color={s.text} entries={rest} onOpen={onOpen} />
-          </>
-        ) : (
-          <EmptyState icon={s.icon} iconCls={`${s.grad} text-white`} title={`No ${s.label.toLowerCase()} yet`}
-            text={type === 'password' ? 'Save logins securely. Passwords stay hidden until you peek or copy them.' : 'Write private notes — they are encrypted before touching storage.'} />
+        {list.length ? <EntrySection color={accent} entries={list} onOpen={onOpen} /> : (
+          <EmptyState icon={sec.icon} grad={sec.grad} title={`No ${title.toLowerCase()} yet`}
+            text={kind === 'passwords' ? 'Save logins securely. Passwords stay hidden until you peek or copy them.' : kind === 'favourites' ? 'Tap the star on any entry to pin it here.' : userList ? 'Add an entry here, or choose this list inside any entry.' : 'Write private notes — they are encrypted before touching storage.'} />
         )}
       </Body>
-      <AddBar label={type === 'password' ? 'Add a password' : 'Add a note'} accent={s} onClick={() => onNew(type)} />
+      <AddBar label={kind === 'passwords' ? 'Add a password' : kind === 'notes' ? 'Add a note' : 'Add an entry'} accent={sec} onClick={() => onNew(init)} />
     </>
   )
 }

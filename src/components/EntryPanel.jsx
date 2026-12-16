@@ -11,12 +11,13 @@ import { SECTIONS, fmtDateTime, typeSection } from '../theme'
 import { Icon } from './Icons'
 import { Button, Field, Modal, PasswordField, StrengthMeter, inputCls } from './ui'
 
-export default function EntryPanel({ entry, initialType = 'note', onClose }) {
-  const { saveEntry, removeEntry, revealSecret } = useVault()
+export default function EntryPanel({ entry, init = {}, onClose }) {
+  const { saveEntry, removeEntry, revealSecret, settings } = useVault()
+  const lists = settings.lists || []
   const toast = useToast()
   const copy = useClipboard()
   const isNew = !entry
-  const [draft, setDraft] = useState(() => entry ? { ...entry } : { title: '', type: initialType, username: '', content: '', favorite: false })
+  const [draft, setDraft] = useState(() => entry ? { ...entry } : { title: '', type: init.type || 'note', username: '', content: '', favorite: !!init.favorite, listId: init.listId || null })
   const [loading, setLoading] = useState(!isNew && entry.type === 'password')
   const [busy, setBusy] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
@@ -61,7 +62,7 @@ export default function EntryPanel({ entry, initialType = 'note', onClose }) {
   return (
     <div className="fixed inset-0 z-40 flex items-end bg-black/30 md:items-stretch md:justify-end md:bg-black/10" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form onSubmit={save} role="dialog" aria-modal="true" aria-label={isNew ? 'New entry' : 'Edit entry'}
-        className="relative flex max-h-[92dvh] w-full animate-sheet flex-col overflow-hidden rounded-t-2xl bg-[#FAF9F8] shadow-fluent3 dark:bg-[#252423] md:max-h-none md:w-[400px] md:animate-slidein md:rounded-none">
+        className="relative flex max-h-[92dvh] w-full animate-sheet flex-col overflow-hidden rounded-t-2xl bg-white shadow-fluent3 dark:bg-[#121212] md:max-h-none md:w-[400px] md:animate-slidein md:rounded-none">
         {/* coloured accent strip = entry type */}
         <div className={`h-1.5 shrink-0 ${s.grad}`} />
         <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-2 pt-1.5">
@@ -72,30 +73,38 @@ export default function EntryPanel({ entry, initialType = 'note', onClose }) {
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
           {/* Title card */}
-          <div className="flex items-center gap-3 rounded-lg bg-white p-3 shadow-fluent dark:bg-[#2D2C2B]">
+          <div className="flex items-center gap-3 rounded-lg bg-white p-3 border border-[#EDEBE9] dark:border-[#2B2A29] dark:bg-[#1B1A19]">
             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-white ${s.grad}`}><Icon name={isPw ? 'lock' : 'note'} className="h-[18px] w-[18px]" /></span>
             <input value={draft.title} onChange={(e) => set('title')(e.target.value)} placeholder={isPw ? 'e.g. Gmail account' : 'Note title'} aria-label="Title" autoFocus={isNew} maxLength={200}
-              className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-[#A19F9D]" />
+              className="min-w-0 flex-1 bg-transparent font-mono text-lg font-bold outline-none placeholder:font-normal placeholder:text-[#A19F9D]" />
             <button type="button" onClick={() => set('favorite')(!draft.favorite)} aria-pressed={draft.favorite} aria-label="Favourite" className={`rounded-md p-1.5 ${draft.favorite ? 'text-[#FFB900]' : 'text-[#A19F9D]'} hover:bg-black/5 dark:hover:bg-white/10`}>
               <Icon name="star" filled={draft.favorite} className="h-6 w-6" />
             </button>
           </div>
 
           {/* Type switch (segmented) */}
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 shadow-fluent dark:bg-[#2D2C2B]" role="radiogroup" aria-label="Type">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 border border-[#EDEBE9] dark:border-[#2B2A29] dark:bg-[#1B1A19]" role="radiogroup" aria-label="Type">
             {[['note', 'Note', 'note', SECTIONS.notes], ['password', 'Password', 'lock', SECTIONS.passwords]].map(([t, label, ic, sec]) => (
               <button key={t} type="button" role="radio" aria-checked={draft.type === t} onClick={() => set('type')(t)}
-                className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold transition ${draft.type === t ? `${sec.grad} text-white shadow-sm` : 'text-[#605E5C] hover:bg-black/5 dark:text-[#C8C6C4] dark:hover:bg-white/10'}`}>
+                className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-bold transition ${draft.type === t ? `${sec.grad} text-white shadow-sm` : 'text-[#605E5C] hover:bg-black/5 dark:text-[#C8C6C4] dark:hover:bg-white/10'}`}>
                 <Icon name={ic} className="h-4 w-4" />{label}
               </button>
             ))}
           </div>
 
-          <div className="space-y-4 rounded-lg bg-white p-4 shadow-fluent dark:bg-[#2D2C2B]">
+          <div className="space-y-4 rounded-lg bg-white p-4 border border-[#EDEBE9] dark:border-[#2B2A29] dark:bg-[#1B1A19]">
+            {lists.length > 0 && (
+              <Field label="List">
+                <select className={inputCls} value={draft.listId || ''} onChange={(e) => set('listId')(e.target.value || null)}>
+                  <option value="">No list</option>
+                  {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              </Field>
+            )}
             {isPw ? (
               <>
                 <Field label="Username / email">
-                  <input className={inputCls} value={draft.username} onChange={(e) => set('username')(e.target.value)} placeholder="name@example.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoComplete="off" maxLength={300} />
+                  <input className={`${inputCls} font-mono font-normal`} value={draft.username} onChange={(e) => set('username')(e.target.value)} placeholder="name@example.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoComplete="off" maxLength={300} />
                 </Field>
                 <Field label="Password">
                   <PasswordField value={draft.content} onChange={set('content')} placeholder={loading ? 'Decrypting…' : '••••••••'} mono disabled={loading} autoComplete="new-password"
@@ -108,7 +117,7 @@ export default function EntryPanel({ entry, initialType = 'note', onClose }) {
               </>
             ) : (
               <Field label="Note">
-                <textarea value={draft.content} onChange={(e) => set('content')(e.target.value)} rows={10} placeholder="Write something private…" className={`${inputCls} min-h-[200px] resize-y leading-relaxed`} maxLength={100_000} />
+                <textarea value={draft.content} onChange={(e) => set('content')(e.target.value)} rows={10} placeholder="Write something private…" className={`${inputCls} min-h-[200px] resize-y font-mono font-normal leading-relaxed`} maxLength={100_000} />
               </Field>
             )}
           </div>
@@ -116,7 +125,7 @@ export default function EntryPanel({ entry, initialType = 'note', onClose }) {
         </div>
 
         {/* Footer — like To Do's "Created on …" bar */}
-        <div className="flex shrink-0 items-center gap-2 border-t border-[#EDEBE9] bg-[#FAF9F8] px-4 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))] dark:border-[#3B3A39] dark:bg-[#252423]">
+        <div className="flex shrink-0 items-center gap-2 border-t border-[#EDEBE9] bg-white px-4 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))] dark:border-[#2B2A29] dark:bg-[#121212]">
           {!isNew && (
             <button type="button" onClick={() => setConfirmDel(true)} aria-label="Delete entry" className="rounded-md p-2 text-[#C50F1F] hover:bg-[#FDE7E9] dark:text-[#FF99A4] dark:hover:bg-white/10"><Icon name="trash" /></button>
           )}
