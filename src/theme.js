@@ -21,6 +21,22 @@ export const LIST_COLORS = [
 ]
 export const listColor = (id, dark) => { const c = LIST_COLORS.find((x) => x.id === id) || LIST_COLORS[0]; return dark ? c.dark : c.light }
 
+// Light mode: the right pane is tinted with the colour of the open page (Home blue, Favourites orange, …, a list = its colour).
+const PANE = { home: '#5B6FC4', favourites: '#D9622B', notes: '#7E9A00', passwords: '#16803C', lists: '#6B5BC4' }
+export const shade = (hex, k) => { // k>0 mixes with white, k<0 with black
+  const n = parseInt(hex.slice(1), 16), t = k < 0 ? 0 : 255, p = Math.abs(k)
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (t - v) * p))
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')
+}
+export const paneColor = (page, lists = []) => {
+  const l = page.startsWith('list:') && lists.find((x) => x.id === page.slice(5))
+  return l ? shade(listColor(l.color, false), -0.2) : PANE[page] || PANE.home
+}
+export const accentColor = (page, lists = [], dark = true) => {
+  const l = page.startsWith('list:') && lists.find((x) => x.id === page.slice(5))
+  return l ? listColor(l.color, dark) : sectionColor(SECTIONS[page] ? page : 'home', dark)
+}
+// (legacy tint helpers, no longer used by the UI)
 // Transparency setting → block tint. alpha = (100 - transparency)/100; default 90% transparency = 10% tint.
 export const hexA = (hex, a) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0')
 export const rowTint = (hex, alpha) => hexA(hex, Math.min(0.5, alpha))
