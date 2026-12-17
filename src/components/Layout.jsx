@@ -6,7 +6,6 @@ import { useVault } from '../context/VaultContext'
 import { useToast } from '../context/ToastContext'
 import { usePrefs } from '../context/PrefsContext'
 import { useUI } from '../context/UIContext'
-import { neutralTint } from '../theme'
 
 /** Click-to-Sync: ciphertext from IndexedDB → re-encrypted bundle → POST to Apps Script. */
 export function useSync() {
@@ -28,23 +27,21 @@ export function useSync() {
 export function HeaderAction({ icon, label, onClick, spin, disabled, className = '' }) {
   return (
     <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
-      className={`grid h-10 w-10 place-items-center rounded-full transition hover:bg-black/5 active:bg-black/10 disabled:opacity-80 dark:hover:bg-white/10 dark:active:bg-white/15 ${className}`}>
+      className={`grid h-10 w-10 place-items-center rounded-full transition text-white hover:bg-white/15 active:bg-white/25 disabled:opacity-80 ${className}`}>
       <Icon name={icon} className={`h-[22px] w-[22px] ${spin ? 'animate-spin' : ''}`} />
     </button>
   )
 }
 
 /** AIO Search — always searches ALL data, whichever page/list is open. */
-export function SearchInput({ query, setQuery, autoFocus }) {
+export function SearchInput({ query, setQuery, autoFocus, onPane }) {
   const ref = useRef()
-  const { dark, alpha } = usePrefs()
   useEffect(() => { if (autoFocus) ref.current?.focus() }, [autoFocus])
   return (
     <div className="relative">
       <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#605E5C] dark:text-[#A19F9D]" />
       <input ref={ref} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="AIO Search" aria-label="AIO Search — search all data" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-        style={{ background: neutralTint(dark, alpha) }}
-        className="w-full rounded-md border border-black/10 py-2 pl-9 pr-9 text-base outline-none transition placeholder:italic placeholder:text-[#605E5C] focus:border-[#0078D4] focus:ring-1 focus:ring-[#0078D4] dark:border-white/15 dark:placeholder:text-[#A19F9D] md:text-sm" />
+        className={`w-full rounded-lg border border-black/10 py-2 pl-9 pr-9 text-base font-normal text-[#201F1E] outline-none transition placeholder:font-light placeholder:text-[#605E5C] focus:border-[#0078D4] focus:ring-1 focus:ring-[#0078D4] dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:placeholder:text-[#A19F9D] md:text-sm ${onPane ? 'bg-white' : 'bg-black/5'}`} />
       {query && (
         <button onClick={() => setQuery('')} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-[#605E5C] dark:text-[#C8C6C4]">
           <Icon name="close" className="h-3.5 w-3.5" />
@@ -68,7 +65,7 @@ export function PageHeader({ title, subtitle, actions, query, setQuery, forceSea
           {/* Phone: logo + "Brankas" opens Settings (desktop has the same button in the sidebar) */}
           <button onClick={openSettings} aria-label="Open settings" className="-ml-1 flex items-center gap-2.5 rounded-lg px-1 py-1 md:invisible">
             <img src="/favicon.svg" alt="" className="h-9 w-9 rounded-[10px]" />
-            <span className="text-2xl leading-none">Brankas</span>
+            <span className="text-2xl leading-none text-white">Brankas</span>
           </button>
           <div className="-mr-2 flex items-center">
             {!forceSearch && <HeaderAction icon={showSearch ? 'close' : 'search'} label={showSearch ? 'Close search' : 'AIO Search'} className="md:hidden" onClick={() => { if (showSearch) setQuery(''); setSearchOpen(!showSearch) }} />}
@@ -78,22 +75,23 @@ export function PageHeader({ title, subtitle, actions, query, setQuery, forceSea
           </div>
         </div>
         <div className="pb-1 pt-2 md:pt-5">
-          <h1 className="text-[1.625rem] leading-tight md:text-[2.125rem]">{title}</h1>
-          {subtitle && <div className="mt-1 text-[0.9375rem] text-[#605E5C] dark:text-[#A19F9D]">{subtitle}</div>}
-          {showSearch && <div className="mt-4 md:hidden"><SearchInput query={query} setQuery={setQuery} autoFocus /></div>}
+          <h1 className="break-words text-[1.625rem] leading-tight text-white dark:text-[var(--accent)] md:text-[2.125rem]">{title}</h1>
+          {subtitle && <div className="mt-1 text-[0.9375rem] text-white/85 dark:text-[#A19F9D]">{subtitle}</div>}
+          {showSearch && <div className="mt-4 md:hidden"><SearchInput query={query} setQuery={setQuery} autoFocus onPane /></div>}
         </div>
       </div>
     </header>
   )
 }
 
-export function AddBar({ label, accent, onClick }) {
-  const { dark, alpha } = usePrefs()
+/** Add bar: a solid rounded card (no dashed outline). Light mode = a darker shade of the page colour. */
+export function AddBar({ label, onClick }) {
+  const { dark } = usePrefs()
   return (
-    <div className="sticky bottom-0 z-10 mt-auto bg-gradient-to-t from-white via-white/95 to-transparent px-4 pb-4 pt-6 dark:from-black dark:via-black/95 md:px-8">
-      <button onClick={onClick} style={{ background: `linear-gradient(${neutralTint(dark, alpha)},${neutralTint(dark, alpha)}), ${dark ? '#000' : '#fff'}` }}
-        className="mx-auto flex h-[52px] w-full max-w-3xl items-center gap-3 rounded-lg border-[1.5px] border-dashed border-black/30 px-4 text-left transition hover:brightness-95 dark:border-white/30">
-        <span className={`grid h-7 w-7 place-items-center rounded-full ${accent.btn} text-white`}><Icon name="plus" className="h-4 w-4" strokeWidth={2.2} /></span>
+    <div className="sticky bottom-0 z-10 mt-auto px-4 pb-4 pt-6 md:px-8" style={{ background: 'linear-gradient(to top, var(--pane-bg) 60%, transparent)' }}>
+      <button onClick={onClick} style={{ background: dark ? '#1C1C1E' : 'color-mix(in srgb, var(--pane-bg) 66%, #000)' }}
+        className="mx-auto flex min-h-[56px] w-full max-w-3xl items-center gap-3.5 rounded-[18px] px-4 py-2 text-left text-white transition hover:brightness-110 dark:text-[var(--accent)]">
+        <Icon name="plus" className="h-[22px] w-[22px] shrink-0" strokeWidth={2.2} />
         <span className="text-[0.9375rem]">{label}</span>
       </button>
     </div>
@@ -104,8 +102,8 @@ export function EmptyState({ icon, grad, title, text }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <span className={`mb-4 grid h-20 w-20 place-items-center rounded-3xl text-white shadow-fluent2 ${grad}`}><Icon name={icon} className="h-10 w-10" strokeWidth={1.4} /></span>
-      <p className="text-base">{title}</p>
-      <p className="mt-1 max-w-xs text-sm text-[#605E5C] dark:text-[#A19F9D]">{text}</p>
+      <p className="text-base text-white">{title}</p>
+      <p className="mt-1 max-w-xs text-sm text-white/85 dark:text-[#A19F9D]">{text}</p>
     </div>
   )
 }
@@ -114,12 +112,12 @@ export function EntrySection({ title, icon, color, entries, onOpen, children }) 
   return (
     <section className="mb-6">
       {title && (
-        <h2 className="mb-2 flex items-center gap-2 px-1 text-sm" style={{ color }}>
-          {icon && <Icon name={icon} className="h-4 w-4" filled={icon === 'star'} />}{title}
-          <span className="rounded-full bg-black/5 px-2 py-0.5 text-[0.6875rem] text-[#605E5C] dark:bg-white/10 dark:text-[#C8C6C4]">{entries.length}</span>
+        <h2 className="mb-2 flex items-center gap-2 px-1 text-sm text-white dark:text-[var(--sec)]" style={{ '--sec': color }}>
+          {icon && <span className={icon === 'star' ? 'text-[#FFB900]' : ''}><Icon name={icon} className="h-4 w-4" filled={icon === 'star'} /></span>}{title}
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[0.6875rem] text-white dark:bg-white/10 dark:text-[#C8C6C4]">{entries.length}</span>
         </h2>
       )}
-      {entries.length ? <ul className="space-y-1.5">{entries.map((e) => <EntryItem key={e.id} entry={e} onOpen={onOpen} />)}</ul> : children}
+      {entries.length ? <ul className="space-y-2">{entries.map((e) => <EntryItem key={e.id} entry={e} onOpen={onOpen} />)}</ul> : children}
     </section>
   )
 }

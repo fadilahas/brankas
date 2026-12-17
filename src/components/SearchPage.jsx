@@ -20,7 +20,7 @@ export default function SearchPage({ query, setQuery, onOpen }) {
   return (
     <>
       <PageHeader title="Search" query={query} setQuery={setQuery} forceSearch
-        subtitle={<span className="flex flex-wrap items-center gap-2">Results for “{query.trim()}” <span className="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-0.5 text-xs dark:bg-white/10"><Icon name="search" className="h-3 w-3" />All data, all lists</span></span>} />
+        subtitle={<span className="flex flex-wrap items-center gap-2">Results for “{query.trim()}” <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs text-white dark:bg-white/10"><Icon name="search" className="h-3 w-3" />All data, all lists</span></span>} />
       <Body>
         {hits.length ? (
           <>

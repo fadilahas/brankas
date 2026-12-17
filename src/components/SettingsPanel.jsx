@@ -1,7 +1,7 @@
 /**
  * SettingsPanel — compact settings, opened by tapping the logo / "Brankas".
  * Desktop & tablet: popover under the brand. Phone: bottom sheet.
- * Rows: Brankas Owner (name) · Theme · Text size · Transparency · Unlock Sound, then collapsible
+ * Rows: Brankas Owner (name) · Theme · Text size · Unlock Sound, then collapsible
  * Security · Google Sheets backup · Install app · Danger zone.
  */
 import { useEffect, useState } from 'react'
@@ -110,10 +110,6 @@ export default function SettingsPanel({ onClose }) {
           <Row icon="text" grad="bg-gradient-to-br from-[#FFB900] to-[#107C10]" label="Text size">
             <Segmented label="Text size" value={prefs.textSize} onChange={(textSize) => prefs.setPrefs({ textSize })}
               options={[{ v: 's', label: 'S', title: 'Small' }, { v: 'm', label: 'M', title: 'Medium' }, { v: 'l', label: 'L', title: 'Large' }, { v: 'xl', label: 'XL', title: 'Extra large' }]} />
-          </Row>
-          <Row icon="layers" grad="bg-gradient-to-br from-[#107C10] to-[#0078D4]" label="Transparency">
-            <input type="range" min="0" max="100" step="5" value={prefs.transparency} onChange={(e) => prefs.setPrefs({ transparency: Number(e.target.value) })} aria-label="Transparency" className="h-1 w-[110px] cursor-pointer accent-[#0078D4]" />
-            <span className="w-9 text-right text-xs text-[#605E5C] dark:text-[#A19F9D]">{prefs.transparency}%</span>
           </Row>
           <Row icon="volume" grad="bg-gradient-to-br from-[#5C2D91] to-[#E3008C]" label="Unlock Sound">
             <Toggle checked={prefs.unlockSound} onChange={(unlockSound) => prefs.setPrefs({ unlockSound })} label="Unlock Sound" />

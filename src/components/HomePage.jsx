@@ -6,14 +6,12 @@ import { SECTIONS, fmtDate, greetingFor, sectionColor } from '../theme'
 import { Icon } from './Icons'
 import { AddBar, Body, EmptyState, EntrySection, PageHeader } from './Layout'
 
-function StatTile({ label, value, icon, grad, onClick }) {
+// Same surface as an entry card (white / dark grey); number + label are coloured. Wraps to extra rows at large text sizes.
+function StatTile({ label, value, color, onClick }) {
   return (
-    <button onClick={onClick} className={`flex min-w-0 flex-1 flex-col items-start gap-2 rounded-xl p-3 text-left text-white shadow-fluent2 transition [text-shadow:0_1px_2px_rgba(0,0,0,.3)] hover:-translate-y-0.5 hover:shadow-fluent3 sm:flex-row sm:items-center sm:gap-3 ${grad}`}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/25"><Icon name={icon} className="h-[18px] w-[18px]" filled={icon === 'star'} /></span>
-      <span className="min-w-0">
-        <span className="block text-xl leading-none">{value}</span>
-        <span className="mt-1 block truncate text-xs">{label}</span>
-      </span>
+    <button onClick={onClick} style={{ color }} className="flex min-w-[7.5rem] flex-1 basis-[7.5rem] items-baseline gap-2.5 rounded-[18px] bg-white px-4 py-3 text-left shadow-[0_1px_0_rgba(0,0,0,.08)] transition hover:brightness-95 dark:bg-[#1C1C1E] dark:shadow-none dark:hover:brightness-125">
+      <span className="text-[1.625rem] leading-none">{value}</span>
+      <span className="min-w-0 break-words text-sm">{label}</span>
     </button>
   )
 }
@@ -32,13 +30,13 @@ export default function HomePage({ onOpen, onNew, setPage, query, setQuery }) {
     <>
       <PageHeader title={`${greetingFor(now)} ${displayName}`} subtitle={fmtDate(now)} query={query} setQuery={setQuery} />
       <Body>
-        <div className="mb-5 flex gap-2.5">
-          <StatTile label="Favourites" value={favs.length} icon="star" grad={SECTIONS.favourites.grad} onClick={() => setPage('favourites')} />
-          <StatTile label="Notes" value={notes} icon="note" grad={SECTIONS.notes.grad} onClick={() => setPage('notes')} />
-          <StatTile label="Passwords" value={entries.length - notes} icon="lock" grad={SECTIONS.passwords.grad} onClick={() => setPage('passwords')} />
+        <div className="mb-5 flex flex-wrap gap-2.5">
+          <StatTile label="Favourites" value={favs.length} color={sectionColor('favourites', dark)} onClick={() => setPage('favourites')} />
+          <StatTile label="Notes" value={notes} color={sectionColor('notes', dark)} onClick={() => setPage('notes')} />
+          <StatTile label="Passwords" value={entries.length - notes} color={sectionColor('passwords', dark)} onClick={() => setPage('passwords')} />
         </div>
         <EntrySection title="Quick access" icon="star" color={sectionColor('favourites', dark)} entries={favs} onOpen={onOpen}>
-          <div className="rounded-lg border border-dashed border-black/25 px-4 py-5 text-center text-sm text-[#605E5C] dark:border-white/25 dark:text-[#A19F9D]">
+          <div className="rounded-[18px] bg-white/15 px-4 py-5 text-center text-sm text-white/90 dark:bg-[#1C1C1E] dark:text-[#A19F9D]">
             Tap the <Icon name="star" className="inline h-4 w-4 text-[#FFB900]" /> on any entry to pin it here.
           </div>
         </EntrySection>
