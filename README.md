@@ -144,7 +144,7 @@ npx vercel --prod
 
 ## Revisi 2.0 — ringkasan perubahan
 
-- **Settings** dibuka dengan mengklik logo + "Brankas" (sidebar di desktop/tablet, header di phone). Isinya ringkas: Brankas Owner, Theme (Lt/Dk/Au), Text size (S/M/L/XL), Transparency, Unlock Sound, lalu Security, Google Sheets backup, Install app, Danger zone.
+- **Settings** dibuka dengan mengklik logo + "Brankas" (sidebar di desktop/tablet, header di phone). Isinya ringkas: Brankas Owner, Theme (Lt/Dk/Au), Text size (S/M/L/XL), Unlock Sound, lalu Security, Google Sheets backup, Install app, Danger zone.
 - **Tanpa wallpaper**: kanvas putih/hitam mengikuti Theme. *Transparency* mengatur kekuatan warna (tint) blok entri; default 90% (= tint 10%).
 - **Lists**: grup buatan sendiri (nama + warna). List disimpan di dalam data terenkripsi, sehingga ikut ter-backup. Entri berwarna sesuai list-nya.
 - **Favourites** punya halaman sendiri; gradien: Favourites merah→kuning, Notes kuning→hijau, Passwords hijau→biru.
