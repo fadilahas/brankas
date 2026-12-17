@@ -1,12 +1,12 @@
 /**
  * PrefsContext — non-sensitive DISPLAY preferences, kept in localStorage so they also apply on the
- * lock screen: display name, theme (light/dark/auto), text size, transparency, unlock sound.
+ * lock screen: display name, theme (light/dark/auto), text size, unlock sound.
  * (No passwords, notes or keys are ever stored here.)
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const KEY = 'brankas:prefs'
-export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', transparency: 90, unlockSound: true }
+export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', unlockSound: true }
 export const TEXT_SIZES = { s: 14, m: 16, l: 18, xl: 20 }
 
 const load = () => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return DEFAULT_PREFS } }
@@ -39,6 +39,6 @@ export function PrefsProvider({ children }) {
     return next
   }), [])
 
-  const value = useMemo(() => ({ ...prefs, dark, alpha: (100 - prefs.transparency) / 100, displayName: prefs.name.trim() || DEFAULT_PREFS.name, setPrefs }), [prefs, dark, setPrefs])
+  const value = useMemo(() => ({ ...prefs, dark, displayName: prefs.name.trim() || DEFAULT_PREFS.name, setPrefs }), [prefs, dark, setPrefs])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
