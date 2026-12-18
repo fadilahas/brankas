@@ -19,9 +19,9 @@
 
 const SPREADSHEET_ID = ''            // optional — leave empty to use the spreadsheet this script is bound to
 const SHEET_NAME = 'Brankas Backups'
-const MAX_BACKUPS = 100              // keep the newest N backups (older rows are pruned)
+const MAX_BACKUPS = 30               // keep the newest N backups (older rows are pruned)
 const CHUNK_SIZE = 45000             // < 50,000 char per-cell limit of Google Sheets
-const MAX_PAYLOAD = 25 * 1024 * 1024 // reject absurdly large requests
+const MAX_PAYLOAD = 25 * 1024 * 1024 // reject absurdly large requests (attachments are limited to 10 MB in the app)
 const TOKEN_PROP = 'BRANKAS_TOKEN_SHA256'
 
 /** Health check (no data is ever returned via GET). */
