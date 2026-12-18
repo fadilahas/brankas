@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import * as Crypto from '../services/EncryptionService'
 import * as DB from '../services/DatabaseService'
 import * as Sync from '../services/SyncService'
+import { canGzip, gzip, gunzip } from '../services/FileService'
 
 const VaultCtx = createContext(null)
 export const useVault = () => useContext(VaultCtx)
@@ -19,6 +20,19 @@ const DEFAULT_SETTINGS = { syncUrl: '', syncToken: '', autoLockMinutes: 5, lastB
 const SETTINGS_AAD = 'settings'
 const dataAad = (id) => 'entry:' + id
 const secretAad = (id) => 'entry:' + id + ':secret'
+const fileAad = (id) => 'file:' + id
+
+// Everything that lives in the encrypted `data` blob of an entry (besides the password value).
+const pickData = (e) => {
+  const isPw = e.type === 'password'
+  return {
+    title: e.title.trim(), type: e.type, username: isPw ? (e.username || '').trim() : '', favorite: !!e.favorite,
+    content: isPw ? '' : e.content || '', listId: e.listId || null,
+    note: isPw ? e.note || '' : '', due: e.due || null,
+    tasks: (e.tasks || []).map((t) => ({ id: t.id, text: String(t.text || '').slice(0, 500), done: !!t.done, fav: !!t.fav, hidden: !!t.hidden })),
+    files: (e.files || []).map((f) => ({ id: f.id, name: f.name, mime: f.mime, size: f.size }))
+  }
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export function VaultProvider({ children }) {
@@ -48,7 +62,7 @@ export function VaultProvider({ children }) {
     for (const r of recs) {
       try {
         const d = await Crypto.decrypt(key, r.data, dataAad(r.id))
-        out.push({ ...d, id: r.id, createdAt: r.createdAt, updatedAt: r.updatedAt, hasSecret: !!r.secret })
+        out.push({ note: '', due: null, tasks: [], files: [], ...d, id: r.id, createdAt: r.createdAt, updatedAt: r.updatedAt, hasSecret: !!r.secret })
       } catch {
         console.warn('Skipping unreadable entry', r.id) // tampered / corrupted record
       }
@@ -64,7 +78,7 @@ export function VaultProvider({ children }) {
   const encryptRecord = async (key, e, prev) => {
     const now = Date.now()
     const isPw = e.type === 'password'
-    const data = { title: e.title.trim(), type: e.type, username: isPw ? (e.username || '').trim() : '', favorite: !!e.favorite, content: isPw ? '' : e.content || '', listId: e.listId || null }
+    const data = pickData(e)
     return {
       id: e.id,
       createdAt: prev?.createdAt || now,
@@ -108,19 +122,38 @@ export function VaultProvider({ children }) {
   }
 
   // ---------- entries ----------
-  const saveEntry = async (draft) => {
+  /** `addFiles`: [{ id, name, mime, size, bytes }] new attachments · `removeFileIds`: attachment ids to drop. */
+  const saveEntry = async (draft, { addFiles = [], removeFileIds = [] } = {}) => {
     const key = requireKey()
     const id = draft.id || crypto.randomUUID()
+    for (const f of addFiles) { // ZIP (gzip) → AES-GCM → IndexedDB. Plain bytes are never stored.
+      const z = canGzip
+      const box = await Crypto.encryptBytes(key, z ? await gzip(f.bytes) : f.bytes, fileAad(f.id))
+      await DB.putFileRecord({ id: f.id, entryId: id, z: z ? 1 : 0, ...box })
+    }
+    if (removeFileIds.length) await DB.deleteFileRecords(removeFileIds)
     const prev = draft.id ? await DB.getEntryRecord(id) : null
     const rec = await encryptRecord(key, { ...draft, id }, prev)
     await DB.putEntryRecord(rec)
     const isPw = draft.type === 'password'
-    const view = { id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, title: draft.title.trim(), type: draft.type, username: isPw ? (draft.username || '').trim() : '', favorite: !!draft.favorite, content: isPw ? '' : draft.content || '', listId: draft.listId || null, hasSecret: isPw }
+    const view = { ...pickData(draft), id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, hasSecret: isPw }
     setEntries((list) => [view, ...list.filter((x) => x.id !== id)])
     return view
   }
 
+  /** Decrypts + unzips an attachment on demand → Blob (never cached). */
+  const getFileBlob = async (fileId, mime) => {
+    const key = requireKey()
+    const rec = await DB.getFileRecord(fileId)
+    if (!rec) throw new Error('File not found')
+    let bytes = await Crypto.decryptBytes(key, rec, fileAad(fileId))
+    if (rec.z) bytes = await gunzip(bytes)
+    return new Blob([bytes], { type: mime || 'application/octet-stream' })
+  }
+
   const removeEntry = async (id) => {
+    const e = entries.find((x) => x.id === id)
+    if (e?.files?.length) await DB.deleteFileRecords(e.files.map((f) => f.id))
     await DB.deleteEntryRecord(id)
     setEntries((l) => l.filter((x) => x.id !== id))
   }
@@ -189,8 +222,13 @@ export function VaultProvider({ children }) {
         secret: secret !== null ? await Crypto.encrypt(newKey, secret, secretAad(r.id)) : null
       })
     }
+    const files = []
+    for (const f of await DB.getAllFileRecords()) {
+      const bytes = await Crypto.decryptBytes(oldKey, f, fileAad(f.id))
+      files.push({ id: f.id, entryId: f.entryId, z: f.z, ...(await Crypto.encryptBytes(newKey, bytes, fileAad(f.id))) })
+    }
     const settingsBox = await Crypto.encrypt(newKey, settings, SETTINGS_AAD)
-    await DB.replaceVault({ header: newHeader, settings: settingsBox, entries: next })
+    await DB.replaceVault({ header: newHeader, settings: settingsBox, entries: next, files })
     keyRef.current = newKey
   }
 
@@ -199,8 +237,8 @@ export function VaultProvider({ children }) {
     const key = requireKey()
     const { syncUrl, syncToken } = settings
     if (!Sync.isValidScriptUrl(syncUrl) || !syncToken) throw new Error('Set up Google Sheets sync in Settings first')
-    const [header, recs, sRec] = await Promise.all([DB.getVaultHeader(), DB.getAllEntryRecords(), DB.getSettingsRecord()])
-    const blob = await Sync.buildBackup(key, header, recs, sRec)
+    const [header, recs, sRec, fRecs] = await Promise.all([DB.getVaultHeader(), DB.getAllEntryRecords(), DB.getSettingsRecord(), DB.getAllFileRecords()])
+    const blob = await Sync.buildBackup(key, header, recs, sRec, fRecs)
     await Sync.pushBackup(syncUrl, syncToken, blob)
     await saveSettings({ lastBackupAt: blob.timestamp })
     return blob.timestamp
@@ -215,7 +253,7 @@ export function VaultProvider({ children }) {
     const token = (conn.syncToken || '').trim()
     const latest = await Sync.fetchLatestBackup(url, token)
     const opened = await Sync.openBackup(latest.encryptedPayload, password)
-    await DB.replaceVault({ header: opened.header, settings: opened.settings, entries: opened.entries })
+    await DB.replaceVault({ header: opened.header, settings: opened.settings, entries: opened.entries, files: opened.files })
     keyRef.current = opened.key
     failsRef.current = 0
     const s = await loadAll(opened.key)
@@ -264,6 +302,6 @@ export function VaultProvider({ children }) {
     }
   }, [status, settings.autoLockMinutes, lock])
 
-  const value = { status, entries, settings, setup, unlock, lock, saveEntry, removeEntry, revealSecret, toggleFavorite, saveList, removeList, saveSettings, changePassword, backup, restore, wipe }
+  const value = { status, entries, settings, setup, unlock, lock, saveEntry, removeEntry, revealSecret, getFileBlob, toggleFavorite, saveList, removeList, saveSettings, changePassword, backup, restore, wipe }
   return <VaultCtx.Provider value={value}>{children}</VaultCtx.Provider>
 }

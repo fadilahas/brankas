@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const KEY = 'brankas:prefs'
-export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', unlockSound: true }
+export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', unlockSound: true, wallpaper: false, wpRev: 0 }
 export const TEXT_SIZES = { s: 14, m: 16, l: 18, xl: 20 }
 
 const load = () => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return DEFAULT_PREFS } }
