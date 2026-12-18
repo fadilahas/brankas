@@ -9,10 +9,11 @@
  * Salt + verifier are included (they are not secret) so a backup can be
  * restored on a brand-new device with just the master password.
  */
-import { encrypt, decrypt, unlockVaultHeader } from './EncryptionService'
+import { encrypt, decrypt, encryptBytes, decryptBytes, unlockVaultHeader } from './EncryptionService'
+import { canGzip, gzip, gunzip } from './FileService'
 
 const PREFIX = 'BRK1.'
-const TIMEOUT_MS = 30_000
+const TIMEOUT_MS = 180_000 // backups can carry attachments
 // Only official Apps Script Web App URLs are accepted (also enforced by the CSP).
 const URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|macros\/)s\/[\w-]+\/exec$/
 
@@ -22,11 +23,14 @@ const b64Json = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))))
 const unB64Json = (s) => JSON.parse(decodeURIComponent(escape(atob(s))))
 
 /** Builds the encrypted backup blob from raw (already-encrypted) DB records. */
-export async function buildBackup(key, header, records, settingsRecord) {
+export async function buildBackup(key, header, records, settingsRecord, fileRecords = []) {
   const createdAt = Date.now()
-  const inner = { entries: records, settings: settingsRecord ? { iv: settingsRecord.iv, ct: settingsRecord.ct } : null }
-  const payload = await encrypt(key, inner, 'backup:' + createdAt)
-  const envelope = { v: 1, app: 'brankas', createdAt, salt: header.salt, iterations: header.iterations, verifier: header.verifier, payload }
+  const inner = { entries: records, files: fileRecords, settings: settingsRecord ? { iv: settingsRecord.iv, ct: settingsRecord.ct } : null }
+  // v2: the whole inner JSON (entries + attachments) is ZIP-compressed (gzip), THEN encrypted.
+  const raw = new TextEncoder().encode(JSON.stringify(inner))
+  const z = canGzip
+  const payload = z ? await encryptBytes(key, await gzip(raw), 'backup:' + createdAt) : await encrypt(key, inner, 'backup:' + createdAt)
+  const envelope = { v: z ? 2 : 1, z: z ? 1 : 0, app: 'brankas', createdAt, salt: header.salt, iterations: header.iterations, verifier: header.verifier, payload }
   return { timestamp: createdAt, encryptedPayload: PREFIX + b64Json(envelope) }
 }
 
@@ -36,8 +40,9 @@ export async function openBackup(encryptedPayload, password) {
   const env = unB64Json(encryptedPayload.slice(PREFIX.length))
   const header = { salt: env.salt, iterations: env.iterations, verifier: env.verifier }
   const key = await unlockVaultHeader(header, password) // throws WRONG_PASSWORD
-  const inner = await decrypt(key, env.payload, 'backup:' + env.createdAt)
-  return { key, header, entries: inner.entries || [], settings: inner.settings, createdAt: env.createdAt }
+  const aad = 'backup:' + env.createdAt
+  const inner = env.z ? JSON.parse(new TextDecoder().decode(await gunzip(await decryptBytes(key, env.payload, aad)))) : await decrypt(key, env.payload, aad)
+  return { key, header, entries: inner.entries || [], files: inner.files || [], settings: inner.settings, createdAt: env.createdAt }
 }
 
 /** POSTs to Apps Script. text/plain = "simple request" → no CORS preflight (Apps Script can't answer OPTIONS). */

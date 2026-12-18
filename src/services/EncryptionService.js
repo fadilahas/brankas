@@ -54,6 +54,16 @@ export async function decrypt(key, box, aad = '') {
   return JSON.parse(td.decode(pt))
 }
 
+/** Binary variants (attachments, compressed backups). Same AES-256-GCM + AAD binding. */
+export async function encryptBytes(key, bytes, aad = '') {
+  const iv = randomBytes(12)
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad) }, key, bytes)
+  return { iv: toB64(iv), ct: toB64(ct) }
+}
+export async function decryptBytes(key, box, aad = '') {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv), additionalData: te.encode(aad) }, key, fromB64(box.ct)))
+}
+
 // ---------- vault lifecycle ----------
 /**
  * Creates a new vault header. Only the salt, iteration count and an encrypted
