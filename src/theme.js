@@ -1,11 +1,11 @@
 // Colours, greetings and tint helpers.
-// Section colours: Favourites red→yellow · Notes yellow→green · Passwords green→blue (tiles use the gradients).
+// Soft, flat section colours (no gradients): Home blue · Favourites coral · Notes sage · Passwords tosca · Lists lilac.
 export const SECTIONS = {
-  home: { label: 'Home', icon: 'home', color: { light: '#0078D4', dark: '#4BA0E8' }, grad: 'bg-gradient-to-br from-[#0078D4] via-[#4F6BED] to-[#8661C5]', btn: 'bg-[#0078D4] hover:bg-[#106EBE]' },
-  favourites: { label: 'Favourites', icon: 'star', color: { light: '#E8590C', dark: '#FF7A45' }, grad: 'bg-gradient-to-br from-[#E81123] to-[#FFB900]', btn: 'bg-[#E8590C] hover:bg-[#C94A08]' },
-  notes: { label: 'Notes', icon: 'note', color: { light: '#8DA80B', dark: '#C6DD3B' }, grad: 'bg-gradient-to-br from-[#FFB900] to-[#107C10]', btn: 'bg-[#6F8F0B] hover:bg-[#5C7809]' },
-  passwords: { label: 'Passwords', icon: 'lock', color: { light: '#0A8F7C', dark: '#3FD0B0' }, grad: 'bg-gradient-to-br from-[#107C10] to-[#0078D4]', btn: 'bg-[#0A8F7C] hover:bg-[#087565]' },
-  lists: { label: 'Lists', icon: 'list', color: { light: '#8764B8', dark: '#B79CFF' }, grad: 'bg-gradient-to-br from-[#5C2D91] to-[#E3008C]', btn: 'bg-[#8764B8] hover:bg-[#6F4FA0]' }
+  home: { label: 'Home', icon: 'home', color: { light: '#6C86D6', dark: '#8FA2F0' }, grad: 'bg-[#6C86D6]', btn: 'bg-[#6C86D6] hover:bg-[#5873C4]' },
+  favourites: { label: 'Favourites', icon: 'star', color: { light: '#E0795F', dark: '#F0987F' }, grad: 'bg-[#E0795F]', btn: 'bg-[#E0795F] hover:bg-[#CC664C]' },
+  notes: { label: 'Notes', icon: 'note', color: { light: '#7FA866', dark: '#A3C98A' }, grad: 'bg-[#7FA866]', btn: 'bg-[#7FA866] hover:bg-[#6C9553]' },
+  passwords: { label: 'Passwords', icon: 'lock', color: { light: '#3E9E9B', dark: '#6FC9C5' }, grad: 'bg-[#3E9E9B]', btn: 'bg-[#3E9E9B] hover:bg-[#2F8C89]' },
+  lists: { label: 'Lists', icon: 'list', color: { light: '#9378CC', dark: '#B5A0E6' }, grad: 'bg-[#9378CC]', btn: 'bg-[#9378CC] hover:bg-[#8065BA]' }
 }
 export const NAV = ['home', 'favourites', 'notes', 'passwords'] // desktop sidebar
 export const TABS = ['favourites', 'notes', 'home', 'passwords', 'lists'] // phone bottom bar (Home in the centre)
@@ -14,15 +14,18 @@ export const typeSection = (type) => SECTIONS[type === 'password' ? 'passwords' 
 
 // User-defined list colours (a darker tone for light mode, a brighter one for dark mode).
 export const LIST_COLORS = [
-  { id: 'blue', light: '#0078D4', dark: '#3AA0FF' }, { id: 'pink', light: '#E3008C', dark: '#FF4FB8' },
-  { id: 'green', light: '#107C10', dark: '#3DDC84' }, { id: 'purple', light: '#8764B8', dark: '#B79CFF' },
-  { id: 'orange', light: '#CA5010', dark: '#FF9F5A' }, { id: 'red', light: '#C50F1F', dark: '#FF6B7A' },
-  { id: 'teal', light: '#038387', dark: '#2ED3C4' }, { id: 'gray', light: '#605E5C', dark: '#C8C6C4' }
+  { id: 'blue', light: '#6C86D6', dark: '#8FA2F0' }, { id: 'coral', light: '#E0795F', dark: '#F0987F' },
+  { id: 'tosca', light: '#3E9E9B', dark: '#6FC9C5' }, { id: 'sage', light: '#7FA866', dark: '#A3C98A' },
+  { id: 'lilac', light: '#9378CC', dark: '#B5A0E6' }, { id: 'rose', light: '#D9779F', dark: '#EA9BBB' },
+  { id: 'amber', light: '#D9A441', dark: '#EBC070' }, { id: 'slate', light: '#7C8794', dark: '#A9B2BD' }
 ]
-export const listColor = (id, dark) => { const c = LIST_COLORS.find((x) => x.id === id) || LIST_COLORS[0]; return dark ? c.dark : c.light }
+// Colour ids saved by earlier versions map onto their soft replacements (existing lists keep working).
+const LEGACY = { pink: 'rose', green: 'sage', purple: 'lilac', orange: 'coral', red: 'amber', teal: 'tosca', gray: 'slate' }
+export const listColor = (id, dark) => { const c = LIST_COLORS.find((x) => x.id === (LEGACY[id] || id)) || LIST_COLORS[0]; return dark ? c.dark : c.light }
+export const normColorId = (id) => LEGACY[id] || id
 
 // Light mode: the right pane is tinted with the colour of the open page (Home blue, Favourites orange, …, a list = its colour).
-const PANE = { home: '#5B6FC4', favourites: '#D9622B', notes: '#7E9A00', passwords: '#16803C', lists: '#6B5BC4' }
+const PANE = { home: '#6C86D6', favourites: '#E0795F', notes: '#7FA866', passwords: '#3E9E9B', lists: '#9378CC' }
 export const shade = (hex, k) => { // k>0 mixes with white, k<0 with black
   const n = parseInt(hex.slice(1), 16), t = k < 0 ? 0 : 255, p = Math.abs(k)
   const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (t - v) * p))
@@ -30,7 +33,7 @@ export const shade = (hex, k) => { // k>0 mixes with white, k<0 with black
 }
 export const paneColor = (page, lists = []) => {
   const l = page.startsWith('list:') && lists.find((x) => x.id === page.slice(5))
-  return l ? shade(listColor(l.color, false), -0.2) : PANE[page] || PANE.home
+  return l ? listColor(l.color, false) : PANE[page] || PANE.home
 }
 export const accentColor = (page, lists = [], dark = true) => {
   const l = page.startsWith('list:') && lists.find((x) => x.id === page.slice(5))
