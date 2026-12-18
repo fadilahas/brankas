@@ -34,14 +34,14 @@ export function HeaderAction({ icon, label, onClick, spin, disabled, className =
 }
 
 /** AIO Search — always searches ALL data, whichever page/list is open. */
-export function SearchInput({ query, setQuery, autoFocus, onPane }) {
+export function SearchInput({ query, setQuery, autoFocus, onPane, big }) {
   const ref = useRef()
   useEffect(() => { if (autoFocus) ref.current?.focus() }, [autoFocus])
   return (
     <div className="relative">
-      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#605E5C] dark:text-[#A19F9D]" />
+      <Icon name="search" className={`pointer-events-none absolute z-10 top-1/2 -translate-y-1/2 text-[#605E5C] dark:text-[#A19F9D] ${big ? 'left-4 h-5 w-5' : 'left-3 h-4 w-4'}`} />
       <input ref={ref} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="AIO Search" aria-label="AIO Search — search all data" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-        className={`w-full rounded-lg border border-black/10 py-2 pl-9 pr-9 text-base font-normal text-[#201F1E] outline-none transition placeholder:font-light placeholder:text-[#605E5C] focus:border-[#0078D4] focus:ring-1 focus:ring-[#0078D4] dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:placeholder:text-[#A19F9D] md:text-sm ${onPane ? 'bg-white' : 'bg-black/5'}`} />
+        className={`w-full border text-base font-normal text-[#201F1E] outline-none transition placeholder:font-light placeholder:text-[#605E5C] focus:ring-2 focus:ring-[#6C86D6] dark:text-white dark:placeholder:text-[#A19F9D] ${big ? 'rounded-2xl border-transparent bg-white/90 py-3.5 pl-11 pr-10 shadow-[0_4px_18px_rgba(0,0,0,.18)] backdrop-blur-md dark:bg-[#1C1C1E]/85' : `rounded-lg border-black/10 py-2 pl-9 pr-9 focus:border-[#6C86D6] focus:ring-1 dark:border-white/15 dark:bg-white/[.07] md:text-sm ${onPane ? 'bg-white' : 'bg-black/5'}`}`} />
       {query && (
         <button onClick={() => setQuery('')} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-[#605E5C] dark:text-[#C8C6C4]">
           <Icon name="close" className="h-3.5 w-3.5" />
@@ -52,7 +52,7 @@ export function SearchInput({ query, setQuery, autoFocus, onPane }) {
 }
 
 /** Top bar + title. No coloured block: it sits directly on the page background. */
-export function PageHeader({ title, subtitle, actions, query, setQuery, forceSearch }) {
+export function PageHeader({ title, subtitle, actions, query, setQuery, forceSearch, noSearchIcon }) {
   const { openSettings } = useUI()
   const { lock } = useVault()
   const { sync, syncing } = useSync()
@@ -65,10 +65,10 @@ export function PageHeader({ title, subtitle, actions, query, setQuery, forceSea
           {/* Phone: logo + "Brankas" opens Settings (desktop has the same button in the sidebar) */}
           <button onClick={openSettings} aria-label="Open settings" className="-ml-1 flex items-center gap-2.5 rounded-lg px-1 py-1 md:invisible">
             <img src="/favicon.svg" alt="" className="h-9 w-9 rounded-[10px]" />
-            <span className="text-2xl leading-none text-white">Brankas</span>
+            <span className="block text-white"><span className="block text-2xl leading-none">Brankas</span><span className="mt-0.5 block text-[0.6875rem] font-normal text-white/80">made by fadilahas</span></span>
           </button>
           <div className="-mr-2 flex items-center">
-            {!forceSearch && <HeaderAction icon={showSearch ? 'close' : 'search'} label={showSearch ? 'Close search' : 'AIO Search'} className="md:hidden" onClick={() => { if (showSearch) setQuery(''); setSearchOpen(!showSearch) }} />}
+            {!forceSearch && !noSearchIcon && <HeaderAction icon={showSearch ? 'close' : 'search'} label={showSearch ? 'Close search' : 'AIO Search'} className="md:hidden" onClick={() => { if (showSearch) setQuery(''); setSearchOpen(!showSearch) }} />}
             {actions}
             <HeaderAction icon="sync" label={syncing ? 'Backing up…' : 'Back up to Google Sheet'} onClick={sync} spin={syncing} disabled={syncing} />
             <HeaderAction icon="lock" label="Lock now" onClick={lock} />
@@ -76,7 +76,7 @@ export function PageHeader({ title, subtitle, actions, query, setQuery, forceSea
         </div>
         <div className="pb-1 pt-2 md:pt-5">
           <h1 className="break-words text-[1.625rem] leading-tight text-white dark:text-[var(--accent)] md:text-[2.125rem]">{title}</h1>
-          {subtitle && <div className="mt-1 text-[0.9375rem] text-white/85 dark:text-[#A19F9D]">{subtitle}</div>}
+          {subtitle && <div className="on-wp mt-1 text-[0.9375rem] text-white/85 dark:text-[#A19F9D]">{subtitle}</div>}
           {showSearch && <div className="mt-4 md:hidden"><SearchInput query={query} setQuery={setQuery} autoFocus onPane /></div>}
         </div>
       </div>
@@ -84,13 +84,12 @@ export function PageHeader({ title, subtitle, actions, query, setQuery, forceSea
   )
 }
 
-/** Add bar: a solid rounded card (no dashed outline). Light mode = a darker shade of the page colour. */
+/** Add bar: a solid rounded card (no dashed outline). Colours come from the page (CSS vars set in App). */
 export function AddBar({ label, onClick }) {
-  const { dark } = usePrefs()
   return (
-    <div className="sticky bottom-0 z-10 mt-auto px-4 pb-4 pt-6 md:px-8" style={{ background: 'linear-gradient(to top, var(--pane-bg) 60%, transparent)' }}>
-      <button onClick={onClick} style={{ background: dark ? '#1C1C1E' : 'color-mix(in srgb, var(--pane-bg) 66%, #000)' }}
-        className="mx-auto flex min-h-[56px] w-full max-w-3xl items-center gap-3.5 rounded-[18px] px-4 py-2 text-left text-white transition hover:brightness-110 dark:text-[var(--accent)]">
+    <div className="sticky bottom-0 z-10 mt-auto px-4 pb-4 pt-6 md:px-8" style={{ background: 'var(--fade)' }}>
+      <button onClick={onClick} style={{ background: 'var(--bar)' }}
+        className="mx-auto flex min-h-[56px] w-full max-w-3xl items-center gap-3.5 rounded-[18px] px-4 py-2 text-left text-white backdrop-blur-md transition hover:brightness-110 dark:text-[var(--accent)]">
         <Icon name="plus" className="h-[22px] w-[22px] shrink-0" strokeWidth={2.2} />
         <span className="text-[0.9375rem]">{label}</span>
       </button>

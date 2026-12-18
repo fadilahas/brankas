@@ -1,4 +1,4 @@
-// Opening splash — shown for exactly 2 seconds on every app launch, then the lock screen appears.
+// Opening splash — gradient brand screen (fixed design), shown for exactly 2 seconds on every launch, then the lock screen.
 import { CREDIT } from '../theme'
 
 export default function Splash() {

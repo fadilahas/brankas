@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useVault } from '../context/VaultContext'
 import { useToast } from '../context/ToastContext'
 import { usePrefs } from '../context/PrefsContext'
-import { LIST_COLORS, listColor } from '../theme'
+import { LIST_COLORS, listColor, normColorId } from '../theme'
 import { Icon } from './Icons'
 import { Button, Field, Modal, inputCls } from './ui'
 
@@ -12,7 +12,7 @@ export default function ListModal({ list, onClose, onDeleted, onSaved }) {
   const toast = useToast()
   const { dark } = usePrefs()
   const [name, setName] = useState(list?.name || '')
-  const [color, setColor] = useState(list?.color || 'blue')
+  const [color, setColor] = useState(normColorId(list?.color || 'blue'))
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const count = list ? entries.filter((e) => e.listId === list.id).length : 0
@@ -25,7 +25,7 @@ export default function ListModal({ list, onClose, onDeleted, onSaved }) {
   const del = async () => { setBusy(true); try { await removeList(list.id); toast('List deleted', 'info'); onDeleted?.(); onClose() } catch (ex) { toast(ex.message, 'error') } finally { setBusy(false) } }
 
   return (
-    <Modal open onClose={onClose} title={list ? 'Edit list' : 'New list'} icon="list" iconCls="bg-[#F1ECF8] text-[#8764B8] dark:bg-[#8764B8]/25 dark:text-[#B79CFF]">
+    <Modal open onClose={onClose} title={list ? 'Edit list' : 'New list'} icon="list" iconCls="bg-[#F1ECF8] text-[#9378CC] dark:bg-[#9378CC]/25 dark:text-[#B5A0E6]">
       <form onSubmit={save} className="space-y-4">
         <Field label="Name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Work" maxLength={30} autoFocus autoComplete="off" /></Field>
         <div>
@@ -46,7 +46,7 @@ export default function ListModal({ list, onClose, onDeleted, onSaved }) {
             : <Button type="button" variant="secondary" className="!text-[#C50F1F] dark:!text-[#FF99A4]" onClick={() => setConfirm(true)}><Icon name="trash" className="h-4 w-4" />Delete</Button>)}
           <span className="flex-1" />
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" busy={busy} color="bg-[#8764B8] hover:bg-[#6F4FA0]">Save</Button>
+          <Button type="submit" busy={busy} color="bg-[#9378CC] hover:bg-[#8065BA]">Save</Button>
         </div>
       </form>
     </Modal>

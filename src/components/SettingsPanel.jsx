@@ -4,13 +4,14 @@
  * Rows: Brankas Owner (name) · Theme · Text size · Unlock Sound, then collapsible
  * Security · Google Sheets backup · Install app · Danger zone.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useVault } from '../context/VaultContext'
 import { useToast } from '../context/ToastContext'
 import { usePrefs } from '../context/PrefsContext'
 import { useClipboard } from '../hooks/useClipboard'
 import { generateToken } from '../services/EncryptionService'
 import { isValidScriptUrl, pingScript } from '../services/SyncService'
+import { clearWallpaper, saveWallpaper } from '../services/WallpaperService'
 import { fmtDateTime } from '../theme'
 import { Icon } from './Icons'
 import { Button, Field, Modal, PasswordField, Segmented, StrengthMeter, Toggle, inputCls } from './ui'
@@ -88,6 +89,15 @@ export default function SettingsPanel({ onClose }) {
   })
   const install = async () => { installEvt.prompt(); await installEvt.userChoice; window.__bip = null; setInstallEvt(null) }
 
+  const wpInput = useRef()
+  const pickWp = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''
+    if (!f) return
+    try { await saveWallpaper(f); prefs.setPrefs({ wallpaper: true, wpRev: (prefs.wpRev || 0) + 1 }); toast('Home wallpaper updated', 'success') }
+    catch (ex) { toast(ex.message || 'Could not use this image', 'error') }
+  }
+  const rmWp = async () => { await clearWallpaper(); prefs.setPrefs({ wallpaper: false }); toast('Wallpaper removed', 'info') }
+
   const green = 'bg-[#107C10] hover:bg-[#0B6A0B]'
   return (
     <div className="fixed inset-0 z-50 bg-black/30 md:bg-transparent" onMouseDown={(e) => e.target === e.currentTarget && !modal && onClose()}>
@@ -99,23 +109,29 @@ export default function SettingsPanel({ onClose }) {
         </div>
 
         <div className="divide-y divide-[#E1DFDD] dark:divide-[#2B2A29]">
-          <Row icon="user" grad="bg-gradient-to-br from-[#0078D4] to-[#4F6BED]" label="Brankas Owner">
+          <Row icon="user" grad="bg-[#6C86D6]" label="Brankas Owner">
             <input value={prefs.name} onChange={(e) => prefs.setPrefs({ name: e.target.value })} maxLength={40} aria-label="Brankas Owner name" placeholder="Brankas Owner" autoComplete="off"
               className="w-[150px] rounded-md border border-[#C8C6C4] bg-black/[.03] px-2.5 py-1 text-[0.8125rem] outline-none focus:border-[#0078D4] dark:border-[#484644] dark:bg-white/5" />
           </Row>
-          <Row icon="sun" grad="bg-gradient-to-br from-[#E81123] to-[#FFB900]" label="Theme">
+          <Row icon="sun" grad="bg-[#E0795F]" label="Theme">
             <Segmented label="Theme" value={prefs.theme} onChange={(theme) => prefs.setPrefs({ theme })}
               options={[{ v: 'light', icon: 'sun', label: 'Lt', title: 'Light' }, { v: 'dark', icon: 'moon', label: 'Dk', title: 'Dark' }, { v: 'auto', icon: 'auto', label: 'Au', title: 'Auto (follow system)' }]} />
           </Row>
-          <Row icon="text" grad="bg-gradient-to-br from-[#FFB900] to-[#107C10]" label="Text size">
+          <Row icon="text" grad="bg-[#D9A441]" label="Text size">
             <Segmented label="Text size" value={prefs.textSize} onChange={(textSize) => prefs.setPrefs({ textSize })}
               options={[{ v: 's', label: 'S', title: 'Small' }, { v: 'm', label: 'M', title: 'Medium' }, { v: 'l', label: 'L', title: 'Large' }, { v: 'xl', label: 'XL', title: 'Extra large' }]} />
           </Row>
-          <Row icon="volume" grad="bg-gradient-to-br from-[#5C2D91] to-[#E3008C]" label="Unlock Sound">
+          <Row icon="image" grad="bg-[#3E9E9B]" label="Home wallpaper">
+            <input ref={wpInput} type="file" accept="image/*" hidden onChange={pickWp} aria-label="Choose wallpaper image" />
+            <button type="button" onClick={() => wpInput.current?.click()} className="rounded-md px-2.5 py-1 text-xs text-[#6C86D6] hover:bg-black/5 dark:text-[#8FA2F0] dark:hover:bg-white/10">{prefs.wallpaper ? 'Change' : 'Choose'}</button>
+            {prefs.wallpaper && <button type="button" onClick={rmWp} className="rounded-md px-2.5 py-1 text-xs text-[#C50F1F] hover:bg-black/5 dark:text-[#FF99A4] dark:hover:bg-white/10">Remove</button>}
+          </Row>
+          <p className="px-3 pb-2 text-[0.6875rem] font-normal text-[#605E5C] dark:text-[#A19F9D]">Wallpaper: Home only, saved on this device only — not encrypted, not in backups.</p>
+          <Row icon="volume" grad="bg-[#3E9E9B]" label="Unlock Sound">
             <Toggle checked={prefs.unlockSound} onChange={(unlockSound) => prefs.setPrefs({ unlockSound })} label="Unlock Sound" />
           </Row>
 
-          <Acc id="security" open={open} setOpen={setOpen} icon="shield" grad="bg-gradient-to-br from-[#5C2D91] to-[#8764B8]" title="Security" summary={`Auto-lock ${v.settings.autoLockMinutes} min`}>
+          <Acc id="security" open={open} setOpen={setOpen} icon="shield" grad="bg-[#9378CC]" title="Security" summary={`Auto-lock ${v.settings.autoLockMinutes} min`}>
             <Field label="Auto-lock after inactivity">
               <select className={inputCls} value={v.settings.autoLockMinutes} onChange={(e) => v.saveSettings({ autoLockMinutes: Number(e.target.value) }).then(() => toast('Auto-lock updated', 'success'))}>
                 {[1, 2, 5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{m} minute{m > 1 ? 's' : ''}</option>)}
@@ -124,7 +140,7 @@ export default function SettingsPanel({ onClose }) {
             <Button onClick={() => setModal('pw')} color="bg-[#8764B8] hover:bg-[#6F4FA0]"><Icon name="key" />Change master password</Button>
           </Acc>
 
-          <Acc id="sheet" open={open} setOpen={setOpen} icon="sheet" grad="bg-gradient-to-br from-[#0B6A0B] to-[#33A852]" title="Google Sheets backup" summary={connected ? 'Connected' : 'Not set'}>
+          <Acc id="sheet" open={open} setOpen={setOpen} icon="sheet" grad="bg-[#7FA866]" title="Google Sheets backup" summary={connected ? 'Connected' : 'Not set'}>
             <p className="text-xs text-[#605E5C] dark:text-[#A19F9D]">Only an encrypted blob is sent. Google never sees your password or data.</p>
             <Field label="Apps Script Web App URL">
               <input className={`${inputCls} font-mono font-normal`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
@@ -148,19 +164,19 @@ export default function SettingsPanel({ onClose }) {
           </Acc>
 
           {!isStandalone() && (
-            <Acc id="install" open={open} setOpen={setOpen} icon="phone" grad="bg-gradient-to-br from-[#0078D4] to-[#4F6BED]" title="Install app">
+            <Acc id="install" open={open} setOpen={setOpen} icon="phone" grad="bg-[#3E9E9B]" title="Install app">
               {installEvt ? <Button onClick={install}><Icon name="download" />Install app</Button>
                 : isIOS() ? <p className="text-sm">In Safari tap <b>Share</b> → <b>Add to Home Screen</b>.</p>
                 : <p className="text-sm">Use your browser menu → <b>Install app</b> / <b>Add to Home screen</b>.</p>}
             </Acc>
           )}
 
-          <Acc id="danger" open={open} setOpen={setOpen} danger icon="danger" grad="bg-gradient-to-br from-[#A80000] to-[#E81123]" title="Danger zone">
+          <Acc id="danger" open={open} setOpen={setOpen} danger icon="danger" grad="bg-[#6C86D6]" title="Danger zone">
             <p className="text-xs text-[#605E5C] dark:text-[#A19F9D]">Permanently deletes everything stored on this device. Backups in Google Sheets are not affected.</p>
             <Button variant="danger" onClick={() => setModal('erase')}><Icon name="trash" />Erase all local data</Button>
           </Acc>
         </div>
-        <p className="py-3 text-center text-[0.6875rem] text-[#8A8886]">Brankas 2.0 · AES-256-GCM · Zero-knowledge</p>
+        <p className="py-3 text-center text-[0.6875rem] text-[#8A8886]">Brankas 2.2 · AES-256-GCM · Zero-knowledge</p>
       </div>
 
       <Modal open={modal === 'restore'} onClose={closeModal} title="Restore latest backup" icon="download" iconCls="bg-[#DFF6DD] text-[#107C10]">

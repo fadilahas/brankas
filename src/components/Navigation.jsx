@@ -29,7 +29,7 @@ export function Sidebar({ page, setPage, query, setQuery, onNewList, onSettings 
       {/* Logo + "Brankas" — just the brand (no outline, no subtitle). Click = Settings. */}
       <button onClick={onSettings} aria-label="Open settings" className="m-2 mb-1 mt-3 flex items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-black/[.04] dark:hover:bg-white/5">
         <img src="/favicon.svg" alt="" className="h-11 w-11 rounded-xl" />
-        <span className="text-[1.625rem] leading-none">Brankas</span>
+        <span className="block"><span className="block text-[1.625rem] leading-none">Brankas</span><span className="mt-1 block text-[0.6875rem] font-normal text-[#605E5C] dark:text-[#A19F9D]">made by fadilahas</span></span>
       </button>
       <div className="px-3 pb-3 pt-1"><SearchInput query={query} setQuery={setQuery} /></div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2" aria-label="Main">

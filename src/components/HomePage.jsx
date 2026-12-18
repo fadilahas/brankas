@@ -4,7 +4,8 @@ import { useVault } from '../context/VaultContext'
 import { usePrefs } from '../context/PrefsContext'
 import { SECTIONS, fmtDate, greetingFor, sectionColor } from '../theme'
 import { Icon } from './Icons'
-import { AddBar, Body, EmptyState, EntrySection, PageHeader } from './Layout'
+import { AddBar, Body, EmptyState, EntrySection, PageHeader, SearchInput } from './Layout'
+import { SearchResults, searchPill } from './SearchPage'
 
 // Same surface as an entry card (white / dark grey); number + label are coloured. Wraps to extra rows at large text sizes.
 function StatTile({ label, value, color, onClick }) {
@@ -28,8 +29,10 @@ export default function HomePage({ onOpen, onNew, setPage, query, setQuery }) {
 
   return (
     <>
-      <PageHeader title={`${greetingFor(now)} ${displayName}`} subtitle={fmtDate(now)} query={query} setQuery={setQuery} />
+      <PageHeader title={`${greetingFor(now)} ${displayName}`} subtitle={query.trim() ? searchPill(query) : fmtDate(now)} query={query} setQuery={setQuery} noSearchIcon />
       <Body>
+        <div className="mb-4"><SearchInput query={query} setQuery={setQuery} big /></div>
+        {query.trim() ? <SearchResults query={query} onOpen={onOpen} /> : <>
         <div className="mb-5 flex flex-wrap gap-2.5">
           <StatTile label="Favourites" value={favs.length} color={sectionColor('favourites', dark)} onClick={() => setPage('favourites')} />
           <StatTile label="Notes" value={notes} color={sectionColor('notes', dark)} onClick={() => setPage('notes')} />
@@ -45,6 +48,7 @@ export default function HomePage({ onOpen, onNew, setPage, query, setQuery }) {
         ) : (
           <EmptyState icon="shield" grad={SECTIONS.home.grad} title="Your vault is empty" text="Add your first note or password. Everything is encrypted on this device before it is saved." />
         )}
+        </>}
       </Body>
       <AddBar label="Add an entry" accent={SECTIONS.home} onClick={() => onNew({ type: 'note' })} />
     </>

@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext'
 import { usePrefs } from '../context/PrefsContext'
 import { listColor, sectionColor } from '../theme'
 import { Icon } from './Icons'
+import { fmtDue, isOverdue } from './DatePicker'
 import { ColoredSecret } from './ui'
 
 const PEEK_MS = 10_000
@@ -54,6 +55,7 @@ function EntryItem({ entry, onOpen }) {
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 font-mono text-sm font-bold">
             <span className="min-w-0 break-words">{entry.title || 'Untitled'}</span>
             {list && <span className="shrink-0 rounded border px-1.5 py-px font-sans text-[0.625rem] font-bold" style={{ borderColor: base, color: base }}>{list.name}</span>}
+            {entry.due && <span className={`inline-flex shrink-0 items-center gap-1 font-sans text-[0.625rem] ${isOverdue(entry.due) ? 'text-[#C50F1F] dark:text-[#FF99A4]' : 'text-[#605E5C] dark:text-[#A19F9D]'}`}><Icon name="calendar" className="h-3 w-3" />{fmtDue(entry.due)}</span>}
           </p>
           <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 font-mono text-xs font-normal text-[#605E5C] dark:text-[#A19F9D]">
             {isPw ? (
