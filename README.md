@@ -156,4 +156,19 @@ npx vercel --prod
 
 **Catatan privasi:** nama tampilan, tema, ukuran teks, transparansi, dan saklar suara disimpan *tidak terenkripsi* di localStorage (`brankas:prefs`) supaya layar kunci bisa menyapa nama Anda. Isi vault tetap hanya berupa ciphertext.
 
+## Revisi 2.1 — ringkasan tambahan
+
+- **Panel entri** (klik kartu): judul + ⭐, username/password, **Add task** (sub-item; tiap sub-item punya 👁 sembunyikan/tampilkan, salin, ⭐), **Add Due Date** (kalender → Set), **Add File**, **Add Note**, Created + hapus.
+- **Sub-item yang disembunyikan** hanya disembunyikan di tampilan (••••); teksnya tetap terenkripsi seperti isi entri lainnya dan tidak ikut pencarian AIO.
+- **Lampiran file**: maks. 5 MB per file dan 10 MB total. Setiap file di-**ZIP (gzip)** lalu dienkripsi AES-256-GCM sebelum disimpan di IndexedDB. File **ikut backup Google Sheets**: seluruh isi backup (entri + lampiran) di-zip lalu dienkripsi (format `BRK1` v2; backup v1 lama tetap bisa direstore).
+- **Code.gs**: `MAX_BACKUPS` diturunkan 100 → 30 karena backup bisa berisi lampiran. Ini opsional; kalau Anda ingin memakainya, tempel ulang `Code.gs` dan Deploy → Manage deployments → New version (token & URL tidak berubah).
+- **Warna soft solid** (tanpa gradasi) untuk Home/Favourites/Notes/Passwords/Lists dan 8 pilihan warna list yang soft (list lama otomatis dipetakan).
+- Brand: "made by fadilahas" di bawah Brankas. Status bar iOS ikut warna panel (`black-translucent`).
+
+## Revisi 2.2 — Home wallpaper, layar kunci polos
+
+- **Home wallpaper** (opsional, foto pribadi): Settings → Home wallpaper → Choose/Change/Remove. Gambar dikecilkan otomatis (maks. 1600 px, JPEG < 400 KB; metadata EXIF seperti lokasi ikut terhapus) dan disimpan **hanya di IndexedDB perangkat ini** — tidak dienkripsi, tidak ikut backup, tidak diunggah. Hanya tampil di Home (setelah unlock); halaman lain tetap warna polos. CSP tidak berubah (gambar dimuat sebagai `data:`).
+- **AIO Search besar di Home** (hasil tampil langsung di bawahnya); ikon search di header Home dihapus.
+- **Splash (2 detik) dan layar kunci memakai desain gradasi biru-ungu** — desain ini ditetapkan tetap (jangan diubah). Wallpaper tidak pernah tampil di sana.
+
 © Aplikasi Brankas by Fadhillah Andi Sudibyo™ 2026

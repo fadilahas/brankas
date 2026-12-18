@@ -1,7 +1,7 @@
 {
   "name": "brankas",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.2.0",
   "type": "module",
   "description": "Brankas — zero-knowledge secure notes & password manager PWA",
   "scripts": {
