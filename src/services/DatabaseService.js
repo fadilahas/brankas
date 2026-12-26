@@ -11,15 +11,15 @@
 import { openDB, deleteDB } from 'idb'
 
 const DB_NAME = 'brankas'
-const DB_VERSION = 3
+const DB_VERSION = 4
 
 let dbPromise
 const db = () =>
   (dbPromise ??= openDB(DB_NAME, DB_VERSION, {
     upgrade(d) {
+      if (d.objectStoreNames.contains('wallpaper')) d.deleteObjectStore('wallpaper') // v3: wallpaper feature removed
       if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'id' })
       if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' })
-      if (!d.objectStoreNames.contains('wallpaper')) d.createObjectStore('wallpaper') // Home wallpaper (device-local, plain image)
       if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: 'id' }) // encrypted attachments
     }
   }))
@@ -32,10 +32,10 @@ export const getVaultHeader = async () => (await db()).get('meta', 'vault')
 export const getSettingsRecord = async () => (await db()).get('meta', 'settings')
 export const putSettingsRecord = async (box) => (await db()).put('meta', { id: 'settings', ...box })
 
-// ----- Home wallpaper: a plain, resized JPEG Blob kept ONLY on this device (never encrypted, never backed up) -----
-export const getWallpaper = async () => (await db()).get('wallpaper', 'home')
-export const putWallpaper = async (blob) => (await db()).put('wallpaper', blob, 'home')
-export const deleteWallpaper = async () => (await db()).delete('wallpaper', 'home')
+// quick-unlock record (WebAuthn): holds only ciphertext — see BiometricService
+export const getQuick = async () => (await db()).get('meta', 'quick')
+export const putQuick = async (rec) => (await db()).put('meta', { id: 'quick', ...rec })
+export const deleteQuick = async () => (await db()).delete('meta', 'quick')
 
 // ----- attachments (ciphertext only): files/<id> -> { id, entryId, iv, ct, z } -----
 export const getAllFileRecords = async () => (await db()).getAll('files')
