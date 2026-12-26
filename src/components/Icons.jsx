@@ -1,57 +1,44 @@
-// Fluent-style line icons (24×24, stroke = currentColor). Inline SVG → works offline, zero requests.
-const P = {
-  image: 'M5.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5ZM4 16l4.5-4.5 4 4 3-3L20 17M9 9.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1Z',
-  calendar: 'M6.5 5.5h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM4.5 10h15M8.5 3.5v3M15.5 3.5v3',
-  clip: 'M19.5 11.5 12 19a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.1-2.1l7-7',
-  file: 'M7 3.5h7.5L19 8v12.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5ZM14 3.5V8.5h5',
-  chevronL: 'M15.5 5.5 9 12l6.5 6.5',
-  circle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
-  home: 'M3.5 10.5 12 4l8.5 6.5M5.5 9v10.5h5v-6h3v6h5V9',
-  note: 'M7 3.5h7.5L19 8v12.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5ZM14 3.5V8.5h5M9 12.5h7M9 16h5',
-  lock: 'M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5ZM12 14.5v2',
-  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 13.5l1.6 1.2-2 3.5-1.9-.7a7 7 0 0 1-1.8 1l-.3 2h-4l-.3-2a7 7 0 0 1-1.8-1l-1.9.7-2-3.5 1.6-1.2a7 7 0 0 1 0-3L3 9.3l2-3.5 1.9.7a7 7 0 0 1 1.8-1l.3-2h4l.3 2a7 7 0 0 1 1.8 1l1.9-.7 2 3.5-1.6 1.2a7 7 0 0 1 0 3Z',
-  star: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z',
-  sync: 'M19.5 12a7.5 7.5 0 0 1-13.1 5M4.5 12a7.5 7.5 0 0 1 13.1-5M17.6 3.5V7h-3.5M6.4 20.5V17h3.5',
-  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-  eyeOff: 'M3.5 3.5l17 17M10 6a9 9 0 0 1 2-.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M14.1 14.1A3 3 0 0 1 9.9 9.9M6.6 6.7C3.9 8.5 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.7-1.3',
-  copy: 'M9 8.5h9.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H9a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 9 8.5ZM16.5 8.5V5A1.5 1.5 0 0 0 15 3.5H5.5A1.5 1.5 0 0 0 4 5v9.5A1.5 1.5 0 0 0 5.5 16h2',
-  plus: 'M12 4.5v15M4.5 12h15',
-  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5l5 5',
-  close: 'M5.5 5.5l13 13M18.5 5.5l-13 13',
-  trash: 'M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6',
-  key: 'M14.5 14a5.5 5.5 0 1 0-5.2-3.7L3.5 16.1V20.5h4.4v-2h2v-2h2l1.2-1.2c.4.4.9.7 1.4.7ZM16 8.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1Z',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.8-3.5 3.8-5.5 7.5-5.5s6.7 2 7.5 5.5',
-  sun: 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
-  moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z',
-  cloud: 'M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5Z',
-  sunset: 'M3 17.5h18M6 21h12M12 3v3M5 7.5l1.5 1.5M19 7.5 17.5 9M7.5 17.5a4.5 4.5 0 0 1 9 0',
-  checkCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.2l2.8 2.8L16.5 9',
-  error: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.5v5.5M12 16.2v.3',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.5M12 7.8v.3',
-  shield: 'M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3ZM9 12l2 2 4-4',
-  upload: 'M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5ZM12 16v-6M9.5 12.5 12 10l2.5 2.5',
-  download: 'M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5ZM12 10v6M9.5 13.5 12 16l2.5-2.5',
-  chevron: 'm9 5.5 6.5 6.5L9 18.5',
-  dice: 'M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5ZM8.5 9a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1ZM15.5 16a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1ZM12 12.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1Z',
-  timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 1.5M9.5 2.5h5',
-  sheet: 'M5 3.5h14A1.5 1.5 0 0 1 20.5 5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5ZM3.5 9h17M3.5 14.5h17M9.5 9v11.5',
-  danger: 'M12 3.5 2.5 20h19L12 3.5ZM12 10v4.5M12 17.2v.3',
-  back: 'M15 5.5 8.5 12l6.5 6.5',
-  list: 'M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01',
-  volume: 'M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11',
-  text: 'M3.5 19.5 8.5 5l5 14.5M5.2 14.5h6.6M15.5 19.5l3-8.5 3 8.5M16.5 16.8h4',
-  auto: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 3v18M12 3a9 9 0 0 1 0 18',
-  chevronDown: 'm5.5 9 6.5 6.5L18.5 9',
-  layers: 'm12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5ZM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5',
-  edit: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
-  phone: 'M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2'
+import { useEffect, useState } from 'react'
+
+const P = {eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.5 7.5A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004-.9"/>',plus:'<path d="M12 5v14M5 12h14"/>',home:'<path d="M4 11l8-7 8 7v9H4z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',note:'<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',cloud:'<path d="M7 18a4.5 4.5 0 01-.5-9A6 6 0 0118 10a4 4 0 010 8z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/>',back:'<path d="M15 6l-6 6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',chev:'<path d="M9 6l6 6-6 6"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M12 12h.01"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',fp:'<path d="M12 11v4a6 6 0 01-1 3M8 14a4 4 0 118 0v1a9 9 0 01-1.500 5M5 12a7 7 0 0114 0v2M4 17a12 12 0 00.5-3"/>',shield:'<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',type:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',sound:'<path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 010 6"/>',vib:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 8v8M20 8v8"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>',key:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.700l6.800-4M8.600 13.300l6.800 4"/>',dl:'<path d="M12 5v11M7 11l5 5 5-5M5 20h14"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',check:'<path d="M5 12l5 5 9-10"/>',warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',clip:'<path d="M20 11l-8 8a5 5 0 01-7-7l9-9a3.500 3.500 0 015 5l-9 9a2 2 0 01-3-3l8-8"/>'}
+
+export const Icon = ({ name, className = '', style }) => (
+  <i className={`ic ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: P[name] || '' }} /></i>
+)
+
+const ticks = (r, n) => Array.from({ length: n }, (_, i) => {
+  const big = i % 5 === 0
+  return <line key={i} x1="0" y1={-r} x2="0" y2={-r + (big ? 9 : 5)} transform={`rotate(${(i * 360) / n})`} stroke={big ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.4)'} strokeWidth={big ? 2.4 : 1.4} strokeLinecap="round" />
+})
+export const Ticks = ({ r, n }) => <>{ticks(r, n)}</>
+
+/** The Brankas mark: rounded tile with a lock. inv = white tile, indigo lock. */
+export function Mark({ inv = false, size = 40 }) {
+  const a = inv ? '#fff' : '#4B3FE0', b = inv ? '#4B3FE0' : '#fff'
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="17" fill={a} />
+      <path d="M21.5 30v-6.5a10.5 10.5 0 0121 0V30" fill="none" stroke={b} strokeWidth="5.5" strokeLinecap="round" />
+      <rect x="18.5" y="29" width="27" height="21" rx="6" fill={b} />
+      <circle cx="32" cy="38.5" r="3.2" fill={a} />
+      <rect x="30.6" y="39" width="2.8" height="6" rx="1.4" fill={a} />
+    </svg>
+  )
 }
 
-export function Icon({ name, filled = false, className = 'h-5 w-5', strokeWidth = 1.6, title }) {
+/** The vault dial: 60-tick ring + brass notch + arc that fills to `score`. */
+export function Dial({ size = 96, score = 0 }) {
+  const C = 2 * Math.PI * 44
+  const to = C * (1 - score / 100)
+  const [off, setOff] = useState(C) // starts empty, fills to the real score (transform only, ~500 ms)
+  useEffect(() => { const r = requestAnimationFrame(() => requestAnimationFrame(() => setOff(to))); return () => cancelAnimationFrame(r) }, [to])
   return (
-    <svg viewBox="0 0 24 24" className={className} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}>
-      {title && <title>{title}</title>}
-      <path d={P[name]} />
+    <svg width={size} height={size} viewBox="-60 -60 120 120" role="img" aria-label={`Security score ${score} out of 100`}>
+      <circle r="44" fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="7" />
+      <circle className="arc" r="44" fill="none" stroke="#FFC24B" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} style={{ strokeDashoffset: off }} transform="rotate(-90)" />
+      {ticks(56, 60)}
+      <path d="M0 -62 l-6 -9 h12z" fill="#FFC24B" />
+      <text y="9" textAnchor="middle" fill="#fff" fontSize="27" fontWeight="800" fontFamily="PJ">{score}</text>
     </svg>
   )
 }
