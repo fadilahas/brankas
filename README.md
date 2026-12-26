@@ -4,47 +4,41 @@ PWA *zero-knowledge* bergaya Microsoft To Do. Offline-first (IndexedDB), terenkr
 
 ---
 
-## 1. Struktur Proyek
+## 1. Struktur Proyek (v3.0)
 
 ```
 brankas/
-├── apps-script/
-│   └── Code.gs                  # Google Apps Script (backup endpoint, doPost)
+├── apps-script/Code.gs            # backup endpoint Google Apps Script (tidak berubah)
 ├── public/
-│   ├── favicon.svg              # ikon sumber
-│   └── icons/                   # icon-192, icon-512, maskable-512, apple-touch-icon
-├── scripts/generate-icons.mjs   # (opsional) render ulang ikon PNG dari SVG
+│   ├── ocr/                       # OCR self-host: worker, WASM core, data bahasa eng+ind (~12 MB, di-cache saat scan pertama)
+│   └── favicon.svg, icons/, boot.js
 ├── src/
+│   ├── fonts/                     # Plus Jakarta Sans + JetBrains Mono (self-host, tanpa CDN)
 │   ├── services/
-│   │   ├── EncryptionService.js # PBKDF2 + AES-256-GCM (Web Crypto native)
-│   │   ├── DatabaseService.js   # CRUD IndexedDB (hanya ciphertext)
-│   │   └── SyncService.js       # backup/restore ke Apps Script
-│   ├── context/
-│   │   ├── VaultContext.jsx     # kunci di RAM, auto-lock, semua operasi vault + Lists
-│   │   ├── PrefsContext.jsx     # preferensi tampilan (nama, tema, ukuran teks, transparansi, suara)
-│   │   ├── UIContext.jsx        # membuka Settings dari logo
-│   │   └── ToastContext.jsx     # snackbar
-│   ├── hooks/useClipboard.js    # salin + auto-clear clipboard 30 detik
-│   ├── components/
-│   │   ├── LockScreen.jsx       # buat vault / unlock / restore perangkat baru
-│   │   ├── HomePage.jsx         # sapaan + tanggal, tile gradien, Quick access
-│   │   ├── EntryItem.jsx        # baris entri: blur •••, intip 👁, salin 📋, ⭐
-│   │   ├── EntryPanel.jsx       # form tambah/edit (side panel / bottom sheet)
-│   │   ├── ListPage.jsx         # halaman Notes / Passwords
-│   │   ├── SearchPage.jsx       # pencarian
-│   │   ├── SettingsPanel.jsx    # popover (desktop) / bottom sheet (phone), dibuka dari logo Brankas
-│   │   ├── Splash.jsx           # splash 2 detik saat aplikasi dibuka
-│   │   ├── ListsPage.jsx, ListModal.jsx  # daftar (list) buatan pengguna
-│   │   ├── Navigation.jsx       # Sidebar (desktop) + Bottom bar (mobile)
-│   │   ├── Layout.jsx, ui.jsx, Icons.jsx
-│   ├── theme.js                 # warna per bagian + sapaan dinamis
-│   ├── App.jsx, main.jsx, index.css
-├── index.html                   # meta iOS PWA
-├── vite.config.js               # vite-plugin-pwa (manifest + service worker)
-├── tailwind.config.js, postcss.config.js
-├── vercel.json                  # header keamanan (CSP ketat, HSTS, dll.)
-└── package.json
+│   │   ├── EncryptionService.js   # PBKDF2 600k + AES-256-GCM
+│   │   ├── DatabaseService.js     # IndexedDB (hanya ciphertext), v4 menghapus store wallpaper lama
+│   │   ├── SyncService.js         # backup/restore ke Apps Script
+│   │   ├── HealthService.js       # skor Security health (di perangkat)
+│   │   ├── OcrService.js, ParseService.js   # Scan screenshot -> entri
+│   │   ├── BiometricService.js    # buka kunci sidik jari (WebAuthn PRF)
+│   │   └── ShareService.js        # Share to Brankas (Web Share Target)
+│   ├── context/                   # Vault (kunci di RAM, auto-lock, auto backup), Prefs, Toast, UI
+│   ├── components/                # Splash, LockScreen, Pages (Home/Notes/Passwords/Lists/Search/Health), ScanPage, EntrySheet, SettingsSheet, ...
+│   ├── sw.js                      # service worker: offline + cache OCR + penerima Share Target
+│   ├── ui.css, theme.js, App.jsx, main.jsx
+├── vite.config.js                 # vite-plugin-pwa (injectManifest) + manifest + share_target
+└── vercel.json                    # header keamanan (CSP ketat, HSTS, ...)
 ```
+
+### Yang baru di v3.0
+- Desain baru: indigo + aksen per bagian, kartu kaca hitam di dark mode, font halus self-host, dial vault.
+- Navigasi: **Home | Notes | + | Passwords | Lists**. Tombol **+** membuka *Add entry*, *Scan screenshot*, *Search*.
+- **Security health**: skor 0-100 (lemah, duplikat, lama), dihitung di perangkat.
+- **Auto backup** (Settings): 30 detik setelah perubahan terakhir, hanya saat online dan terbuka, minimal jeda 2 menit, juga saat dikunci. Gagal tidak mengganggu.
+- **Sidik jari**: butuh browser/perangkat dengan WebAuthn PRF (Chrome Android). Password master tetap diminta setiap 7 hari.
+- **Share to Brankas**: hanya PWA terpasang di Android. Teks dititipkan sebentar di Cache lalu dihapus saat aplikasi terbuka; muncul setelah unlock.
+- **Scan screenshot**: OCR di perangkat (Tesseract.js). Screenshot tidak disimpan kecuali "Attach screenshot" dinyalakan (terenkripsi).
+- Dihapus: wallpaper Home. Getar hanya saat tombol + ditekan (Android).
 
 ---
 
@@ -170,5 +164,9 @@ npx vercel --prod
 - **Home wallpaper** (opsional, foto pribadi): Settings → Home wallpaper → Choose/Change/Remove. Gambar dikecilkan otomatis (maks. 1600 px, JPEG < 400 KB; metadata EXIF seperti lokasi ikut terhapus) dan disimpan **hanya di IndexedDB perangkat ini** — tidak dienkripsi, tidak ikut backup, tidak diunggah. Hanya tampil di Home (setelah unlock); halaman lain tetap warna polos. CSP tidak berubah (gambar dimuat sebagai `data:`).
 - **AIO Search besar di Home** (hasil tampil langsung di bawahnya); ikon search di header Home dihapus.
 - **Splash (2 detik) dan layar kunci memakai desain gradasi biru-ungu** — desain ini ditetapkan tetap (jangan diubah). Wallpaper tidak pernah tampil di sana.
+
+## Revisi 3.0 — perubahan CSP dan data
+- CSP: `script-src` ditambah `'wasm-unsafe-eval'` (hanya agar OCR WebAssembly bisa jalan) dan `img-src` ditambah `blob:` (pratinjau gambar yang dipilih). Tidak ada host luar baru. Kamera tetap diblokir (Scan memakai pemilih galeri).
+- Pembaruan dari 2.x aman: store wallpaper dihapus otomatis, semua entri dan backup lama tetap terbaca.
 
 © Aplikasi Brankas by Fadhillah Andi Sudibyo™ 2026
