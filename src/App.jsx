@@ -1,79 +1,105 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useVault } from './context/VaultContext'
-import { UIContext } from './context/UIContext'
 import { usePrefs } from './context/PrefsContext'
-import { useWallpaperUrl } from './hooks/useWallpaper'
-import { accentColor, paneColor } from './theme'
+import { useToast } from './context/ToastContext'
+import { UIContext } from './context/UIContext'
+import { takeShared } from './services/ShareService'
 import Splash from './components/Splash'
 import LockScreen from './components/LockScreen'
-import HomePage from './components/HomePage'
-import ListPage from './components/ListPage'
-import ListsPage from './components/ListsPage'
-import SearchPage from './components/SearchPage'
-import SettingsPanel from './components/SettingsPanel'
-import EntryPanel from './components/EntryPanel'
-import ListModal from './components/ListModal'
-import { Sidebar, BottomNav } from './components/Navigation'
+import { HomePage, TypePage, ListsPage, ListPage, SearchPage, HealthPage } from './components/Pages'
+import ScanPage from './components/ScanPage'
+import EntrySheet from './components/EntrySheet'
+import SettingsSheet from './components/SettingsSheet'
+import ListSheet from './components/ListSheet'
+import BellSheet from './components/BellSheet'
+import { BottomNav, Sidebar } from './components/Navigation'
 
-const SPLASH_MS = 2000 // opening splash: exactly 2 seconds in total
+const SPLASH_MS = 3000 // opening splash: 3 seconds
 
 export default function App() {
   const { status } = useVault()
   const [splash, setSplash] = useState(true)
   useEffect(() => { const t = setTimeout(() => setSplash(false), SPLASH_MS); return () => clearTimeout(t) }, [])
-  if (splash || status === 'loading') return <Splash />
+  if (splash || status === 'loading') return <div className="app"><Splash /></div>
   // Nothing behind the lock screen is mounted, so no decrypted data exists while locked.
-  if (status !== 'unlocked') return <LockScreen />
+  if (status !== 'unlocked') return <div className="app"><LockScreen /></div>
   return <Shell />
 }
 
+const MAIN = ['home', 'notes', 'passwords', 'lists']
+
 function Shell() {
-  const { settings } = useVault()
-  const { dark } = usePrefs()
-  const [page, setPage] = useState('home') // home | favourites | notes | passwords | lists | list:<id>
-  const [query, setQuery] = useState('')
-  const [panel, setPanel] = useState(null) // { entry } | { init }
-  const [listModal, setListModal] = useState(null) // {} (new) | { list }
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const v = useVault()
+  const prefs = usePrefs()
+  const toast = useToast()
+  const [page, setPage] = useState({ p: 'home' })
+  const [stack, setStack] = useState([])
+  const [menu, setMenu] = useState(false)
+  const [sheet, setSheet] = useState(null) // { k:'entry', entry?, init? } | { k:'settings' } | { k:'bell' } | { k:'list', list? }
+  const tab = MAIN.includes(page.p) ? page.p : stack.find((s) => MAIN.includes(s.p))?.p || 'home'
 
-  const onOpen = useCallback((entry) => setPanel({ entry }), [])
-  const onNew = useCallback((init) => setPanel({ init }), [])
-  const go = (p) => { setPage(p); document.getElementById('main')?.scrollTo(0, 0) }
-  // A deleted list falls back to Home.
-  useEffect(() => { if (page.startsWith('list:') && !(settings.lists || []).some((l) => l.id === page.slice(5))) setPage('home') }, [page, settings.lists])
+  const go = useCallback((p, o = {}) => {
+    setMenu(false)
+    if (o.push) setStack((s) => [...s, page]); else setStack([])
+    setPage({ p, ...o.s })
+    document.getElementById('scr')?.scrollTo(0, 0)
+  }, [page])
+  const back = () => { const b = stack[stack.length - 1] || { p: tab }; setStack((s) => s.slice(0, -1)); setPage(b) }
 
-  const common = { onOpen, onNew, query, setQuery, setPage: go, onNewList: () => setListModal({}), onEditList: (list) => setListModal({ list }) }
-  // Page colour: light mode tints the whole right pane; dark mode stays black and only the accents are coloured.
-  const searching = !!query.trim() && page !== 'home' // on Home, results appear inline under the big search box
-  const pg = searching ? 'home' : page
-  const wallpaper = useWallpaperUrl()
-  const onWp = page === 'home' && !!wallpaper
-  const base = paneColor(pg, settings.lists || [])
-  const paneStyle = {
-    '--accent': accentColor(pg, settings.lists || [], true),
-    '--bar': onWp ? (dark ? 'rgba(28,28,30,.88)' : 'rgba(24,28,52,.78)') : dark ? '#1C1C1E' : `color-mix(in srgb, ${base} 66%, #000)`,
-    '--fade': onWp ? 'none' : `linear-gradient(to top, ${dark ? '#000' : base} 60%, transparent)`,
-    // Home wallpaper (device-local photo) only on Home; every other page stays a plain colour.
-    background: onWp ? `linear-gradient(${dark ? 'rgba(0,0,0,.4),rgba(0,0,0,.4)' : 'rgba(0,0,0,.3),rgba(0,0,0,.1) 45%,rgba(0,0,0,.18)'}), url("${wallpaper}") center/cover` : dark ? '#000' : base
+  // "Share to Brankas": text handed over by the service worker opens a prefilled note (only after unlock).
+  useEffect(() => {
+    const t = takeShared()
+    if (t && prefs.share) setSheet({ k: 'entry', init: { type: 'note', content: t, title: t.split('\n')[0].slice(0, 60) } })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A deleted list falls back to Lists.
+  useEffect(() => { if (page.p === 'list' && !(v.settings.lists || []).some((l) => l.id === page.id)) { setPage({ p: 'lists' }); setStack([]) } }, [page, v.settings.lists])
+
+  const ui = {
+    openEntry: (entry) => { setMenu(false); setSheet({ k: 'entry', entry }) },
+    openSettings: () => setSheet({ k: 'settings' }),
+    openBell: () => setSheet({ k: 'bell' }),
+    openHealth: () => go('health', { push: true }),
+    newList: () => setSheet({ k: 'list' }),
+    editList: (list) => setSheet({ k: 'list', list }),
+    lock: () => v.lock(),
+    syncNow: async () => {
+      const ok = v.settings.syncUrl && v.settings.syncToken
+      if (!ok) { toast('Set up Google Sheets backup first', 'info'); setSheet({ k: 'settings' }); return }
+      try { await v.backup(); toast('Backup to Google Sheet successful', 'success') } catch (e) { toast(e.message || 'Backup failed', 'error', 4500) }
+    }
   }
-  // Status bar / browser chrome follows the pane colour (iOS: black-translucent bar shows the pane behind it).
-  useEffect(() => { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#000000' : base) }) }, [dark, base])
-  const ui = { openSettings: () => setSettingsOpen(true) }
+  const add = () => { setMenu(false); setSheet({ k: 'entry', init: { type: 'password' } }) }
+  const scan = () => { prefs.setPrefs({ scanSeen: true }); go('scan', { push: true }) }
+  const search = () => go('search', { push: true })
+  const lists = v.settings.lists || []
+
+  let body
+  switch (page.p) {
+    case 'home': body = <HomePage />; break
+    case 'notes': body = <TypePage type="note" />; break
+    case 'passwords': body = <TypePage type="password" />; break
+    case 'lists': body = <ListsPage onList={(id) => go('list', { push: true, s: { id } })} />; break
+    case 'list': body = <ListPage id={page.id} onBack={back} />; break
+    case 'search': body = <SearchPage onBack={back} />; break
+    case 'health': body = <HealthPage onBack={back} />; break
+    case 'scan': body = <ScanPage onBack={back} onSaved={() => go('passwords')} />; break
+    default: body = null
+  }
+  const main = MAIN.includes(page.p)
 
   return (
     <UIContext.Provider value={ui}>
-      <div className="flex h-[100dvh] overflow-hidden bg-white text-[#201F1E] dark:bg-black dark:text-white">
-        <Sidebar page={page} setPage={go} query={query} setQuery={setQuery} onNewList={common.onNewList} onSettings={ui.openSettings} />
-        <main id="main" style={paneStyle} className={`${onWp ? 'wp ' : ''}flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[calc(62px+env(safe-area-inset-bottom))] md:pb-0`}>
-          {searching ? <SearchPage {...common} />
-            : page === 'home' ? <HomePage {...common} />
-            : page === 'lists' ? <ListsPage {...common} />
-            : <ListPage key={page} kind={page} {...common} />}
+      <div className="app">
+        <Sidebar tab={tab} listId={page.p === 'list' ? page.id : null} lists={lists} go={go} openList={(id) => go('list', { s: { id } })} onAdd={add} onScan={scan} onSearch={search} onSettings={ui.openSettings} onNewList={ui.newList} />
+        <main className="main">
+          <div className={`scr ${main ? '' : 'noPad'}`} id="scr" key={page.p + (page.id || '')}><div className="pgw">{body}</div></div>
+          {main && <BottomNav tab={tab} go={go} menu={menu} setMenu={setMenu} onAdd={add} onScan={scan} onSearch={search} scanSeen={!!prefs.scanSeen} vibrate={prefs.vibrate} />}
         </main>
-        <BottomNav page={page} setPage={go} setQuery={setQuery} />
-        {panel && <EntryPanel key={panel.entry?.id || 'new'} entry={panel.entry} init={panel.init} onClose={() => setPanel(null)} />}
-        {listModal && <ListModal list={listModal.list} onClose={() => setListModal(null)} onSaved={(id) => { if (!listModal.list) go('list:' + id) }} />}
-        {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+        {sheet?.k === 'entry' && <EntrySheet key={sheet.entry?.id || 'new'} entry={sheet.entry} init={sheet.init} onClose={() => setSheet(null)} />}
+        {sheet?.k === 'settings' && <SettingsSheet onClose={() => setSheet(null)} onHealth={ui.openHealth} />}
+        {sheet?.k === 'bell' && <BellSheet onClose={() => setSheet(null)} />}
+        {sheet?.k === 'list' && <ListSheet list={sheet.list} onClose={() => setSheet(null)} onSaved={(id) => { if (!sheet.list) go('list', { push: true, s: { id } }) }} onDeleted={() => go('lists')} />}
       </div>
     </UIContext.Provider>
   )
