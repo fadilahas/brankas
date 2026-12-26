@@ -12,7 +12,7 @@ const jobs = [
 const b = await chromium.launch(), p = await b.newPage()
 for (const [name, size, src, pad] of jobs) {
   await p.setViewportSize({ width: size, height: size })
-  const inner = pad ? `<div style="width:100%;height:100%;background:#4F6BED;display:flex;align-items:center;justify-content:center">${src.replace('<svg ', `<svg width="${size}" height="${size}" `)}</div>` : src.replace('<svg ', `<svg width="${size}" height="${size}" `)
+  const inner = pad ? `<div style="width:100%;height:100%;background:#5B3DF5;display:flex;align-items:center;justify-content:center">${src.replace('<svg ', `<svg width="${size}" height="${size}" `)}</div>` : src.replace('<svg ', `<svg width="${size}" height="${size}" `)
   await p.setContent(`<html><body style="margin:0;background:transparent">${inner}</body></html>`)
   await p.screenshot({ path: `public/icons/${name}`, omitBackground: !pad && src === svg, clip: { x: 0, y: 0, width: size, height: size } })
 }
