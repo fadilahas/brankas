@@ -7,6 +7,6 @@
     var el = document.documentElement
     if (dark) el.classList.add('dark')
     el.style.fontSize = ({ s: 14, m: 16, l: 18, xl: 20 }[p.textSize] || 16) + 'px'
-    el.style.backgroundColor = dark ? '#000' : '#fff'
+    el.style.backgroundColor = dark ? '#08071A' : '#F3F2FF'
   } catch (e) {}
 })()
