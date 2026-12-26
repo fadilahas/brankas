@@ -10,13 +10,17 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import * as Crypto from '../services/EncryptionService'
 import * as DB from '../services/DatabaseService'
 import * as Sync from '../services/SyncService'
+import * as Bio from '../services/BiometricService'
+import { analyze } from '../services/HealthService'
 import { canGzip, gzip, gunzip } from '../services/FileService'
 
 const VaultCtx = createContext(null)
 export const useVault = () => useContext(VaultCtx)
 
 // lists = user-defined groups [{ id, name, color }] — stored (encrypted) with the settings, so they are part of every backup.
-const DEFAULT_SETTINGS = { syncUrl: '', syncToken: '', autoLockMinutes: 5, lastBackupAt: null, lists: [] }
+const DEFAULT_SETTINGS = { syncUrl: '', syncToken: '', autoLockMinutes: 5, lastBackupAt: null, autoBackup: false, lists: [] }
+const AUTO_DELAY_MS = 30_000 // auto backup waits for 30 s of quiet after the last change
+const AUTO_MIN_GAP_MS = 120_000 // …and never runs more often than every 2 minutes (the sheet keeps max 30 backups)
 const SETTINGS_AAD = 'settings'
 const dataAad = (id) => 'entry:' + id
 const secretAad = (id) => 'entry:' + id + ':secret'
@@ -41,6 +45,14 @@ export function VaultProvider({ children }) {
   const [status, setStatus] = useState('loading') // loading | setup | locked | unlocked
   const [entries, setEntries] = useState([])
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [health, setHealth] = useState(null) // { weak, reused, old, total, score } — ids and counts only
+  const [sync, setSync] = useState('idle') // idle | pending | syncing | error
+  const dirtyRef = useRef(false)
+  const lastAutoRef = useRef(0)
+  const stRef = useRef(DEFAULT_SETTINGS)
+  const [rev, setRev] = useState(0) // bumped on every data change (drives health + auto backup)
+  stRef.current = settings
+  const touch = () => { dirtyRef.current = true; setRev((n) => n + 1) }
 
   // ---------- boot ----------
   useEffect(() => {
@@ -90,7 +102,12 @@ export function VaultProvider({ children }) {
 
   // ---------- lock / unlock ----------
   const lock = useCallback(() => {
+    const k = keyRef.current
+    if (k && dirtyRef.current && stRef.current.autoBackup && navigator.onLine) runBackup(k, stRef.current).catch(() => {}) // last chance: the key is still in RAM
     keyRef.current = null
+    dirtyRef.current = false
+    setHealth(null)
+    setSync('idle')
     setEntries([])
     setSettings(DEFAULT_SETTINGS)
     setStatus((s) => (s === 'unlocked' ? 'locked' : s))
@@ -121,6 +138,14 @@ export function VaultProvider({ children }) {
     }
   }
 
+  /** Fingerprint / face unlock: the authenticator releases the master password, then the normal unlock runs. */
+  const unlockQuick = async () => unlock(await Bio.getPassword())
+  const enableQuick = async (password) => {
+    const header = await DB.getVaultHeader()
+    await Crypto.unlockVaultHeader(header, password) // re-authenticate with the master password first
+    await Bio.enable(password)
+  }
+
   // ---------- entries ----------
   /** `addFiles`: [{ id, name, mime, size, bytes }] new attachments · `removeFileIds`: attachment ids to drop. */
   const saveEntry = async (draft, { addFiles = [], removeFileIds = [] } = {}) => {
@@ -138,6 +163,7 @@ export function VaultProvider({ children }) {
     const isPw = draft.type === 'password'
     const view = { ...pickData(draft), id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, hasSecret: isPw }
     setEntries((list) => [view, ...list.filter((x) => x.id !== id)])
+    touch()
     return view
   }
 
@@ -156,6 +182,7 @@ export function VaultProvider({ children }) {
     if (e?.files?.length) await DB.deleteFileRecords(e.files.map((f) => f.id))
     await DB.deleteEntryRecord(id)
     setEntries((l) => l.filter((x) => x.id !== id))
+    touch()
   }
 
   /** Decrypts a password value on demand (never cached in state). */
@@ -174,6 +201,7 @@ export function VaultProvider({ children }) {
     const next = { ...rec, updatedAt: Date.now(), data: await Crypto.encrypt(key, data, dataAad(id)) }
     await DB.putEntryRecord(next)
     setEntries((l) => l.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: next.updatedAt } : x)))
+    touch()
   }
 
   const toggleFavorite = async (id) => {
@@ -182,11 +210,13 @@ export function VaultProvider({ children }) {
   }
 
   // ---------- settings ----------
-  const saveSettings = async (patch) => {
+  const saveSettings = async (patch, { silent = false } = {}) => {
     const key = requireKey()
-    const next = { ...settings, ...patch }
+    const next = { ...stRef.current, ...patch }
     await DB.putSettingsRecord(await Crypto.encrypt(key, next, SETTINGS_AAD))
+    stRef.current = next
     setSettings(next)
+    if (!silent) touch()
     return next
   }
 
@@ -233,15 +263,24 @@ export function VaultProvider({ children }) {
   }
 
   // ---------- backup / restore ----------
-  const backup = async () => {
-    const key = requireKey()
-    const { syncUrl, syncToken } = settings
-    if (!Sync.isValidScriptUrl(syncUrl) || !syncToken) throw new Error('Set up Google Sheets sync in Settings first')
+  const runBackup = async (key, st) => {
+    const { syncUrl, syncToken } = st
+    if (!Sync.isValidScriptUrl(syncUrl) || !syncToken) throw new Error('Set up Google Sheets backup in Settings first')
     const [header, recs, sRec, fRecs] = await Promise.all([DB.getVaultHeader(), DB.getAllEntryRecords(), DB.getSettingsRecord(), DB.getAllFileRecords()])
     const blob = await Sync.buildBackup(key, header, recs, sRec, fRecs)
     await Sync.pushBackup(syncUrl, syncToken, blob)
-    await saveSettings({ lastBackupAt: blob.timestamp })
+    dirtyRef.current = false
     return blob.timestamp
+  }
+  const backup = async () => {
+    const key = requireKey()
+    setSync('syncing')
+    try {
+      const ts = await runBackup(key, stRef.current)
+      await saveSettings({ lastBackupAt: ts }, { silent: true })
+      setSync('idle')
+      return ts
+    } catch (e) { setSync('error'); throw e }
   }
 
   /**
@@ -272,8 +311,47 @@ export function VaultProvider({ children }) {
     await DB.wipeDatabase()
     setEntries([])
     setSettings(DEFAULT_SETTINGS)
+    setHealth(null)
     setStatus('setup')
   }
+
+  // ---------- password health (on-device; only ids + counts are kept) ----------
+  useEffect(() => {
+    if (status !== 'unlocked') return
+    let live = true
+    ;(async () => {
+      try {
+        const key = keyRef.current
+        const out = []
+        for (const e of entries.filter((x) => x.type === 'password')) {
+          const rec = await DB.getEntryRecord(e.id)
+          if (rec?.secret) out.push({ id: e.id, updatedAt: e.updatedAt, pw: await Crypto.decrypt(key, rec.secret, secretAad(e.id)) })
+        }
+        if (live && keyRef.current) setHealth(analyze(out))
+      } catch { /* locked meanwhile */ }
+    })()
+    return () => { live = false }
+  }, [status, entries])
+
+  // ---------- auto backup: 30 s after the last change, only online + unlocked, failures never block ----------
+  useEffect(() => {
+    if (status !== 'unlocked' || !settings.autoBackup || !dirtyRef.current) return
+    const url = Sync.isValidScriptUrl(settings.syncUrl) && settings.syncToken
+    if (!url) return
+    setSync((s) => (s === 'syncing' ? s : 'pending'))
+    const wait = Math.max(AUTO_DELAY_MS, lastAutoRef.current + AUTO_MIN_GAP_MS - Date.now())
+    const t = setTimeout(async () => {
+      if (!keyRef.current || !navigator.onLine) return
+      setSync('syncing')
+      try {
+        const ts = await runBackup(keyRef.current, stRef.current)
+        lastAutoRef.current = Date.now()
+        await saveSettings({ lastBackupAt: ts }, { silent: true })
+        setSync('idle')
+      } catch { lastAutoRef.current = Date.now(); setSync('error') }
+    }, wait)
+    return () => clearTimeout(t)
+  }, [rev, status, settings.autoBackup]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- auto-lock ----------
   useEffect(() => {
@@ -302,6 +380,6 @@ export function VaultProvider({ children }) {
     }
   }, [status, settings.autoLockMinutes, lock])
 
-  const value = { status, entries, settings, setup, unlock, lock, saveEntry, removeEntry, revealSecret, getFileBlob, toggleFavorite, saveList, removeList, saveSettings, changePassword, backup, restore, wipe }
+  const value = { status, entries, settings, setup, unlock, lock, health, sync, unlockQuick, enableQuick, saveEntry, removeEntry, revealSecret, getFileBlob, toggleFavorite, saveList, removeList, saveSettings, changePassword, backup, restore, wipe }
   return <VaultCtx.Provider value={value}>{children}</VaultCtx.Provider>
 }

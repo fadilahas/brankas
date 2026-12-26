@@ -1,15 +1,20 @@
 /**
  * PrefsContext — non-sensitive DISPLAY preferences, kept in localStorage so they also apply on the
- * lock screen: display name, theme (light/dark/auto), text size, unlock sound.
+ * lock screen: display name, theme (light/dark/auto), text size, unlock sound, vibration, share-target switch.
  * (No passwords, notes or keys are ever stored here.)
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const KEY = 'brankas:prefs'
-export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', unlockSound: true, wallpaper: false, wpRev: 0 }
+export const DEFAULT_PREFS = { name: 'Brankas Owner', theme: 'auto', textSize: 'm', unlockSound: true, vibrate: true, share: true, scanSeen: false }
 export const TEXT_SIZES = { s: 14, m: 16, l: 18, xl: 20 }
 
-const load = () => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return DEFAULT_PREFS } }
+const load = () => {
+  try {
+    const { wallpaper, wpRev, ...p } = JSON.parse(localStorage.getItem(KEY) || '{}') // wallpaper prefs were removed in v3
+    return { ...DEFAULT_PREFS, ...p }
+  } catch { return DEFAULT_PREFS }
+}
 const mq = () => window.matchMedia('(prefers-color-scheme: dark)')
 const isDark = (p) => p.theme === 'dark' || (p.theme === 'auto' && mq().matches)
 
@@ -28,8 +33,8 @@ export function PrefsProvider({ children }) {
     const el = document.documentElement
     el.classList.toggle('dark', dark)
     el.style.fontSize = (TEXT_SIZES[prefs.textSize] || 16) + 'px'
-    el.style.backgroundColor = dark ? '#000' : '#fff'
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#000000' : '#FFFFFF') })
+    el.style.backgroundColor = dark ? '#08071A' : '#F3F2FF'
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#08071A' : '#F3F2FF') })
   }, [dark, prefs.textSize])
 
   const setPrefs = useCallback((patch) => setPrefsState((p) => {
